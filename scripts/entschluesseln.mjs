@@ -23,8 +23,8 @@ try {
 }
 await mkdir(ziel, { recursive: true });
 const nachweise = {};
-for (const stand of daten.staende) {
-  const gerichte = stand.speisekarte.kategorien.flatMap((k) => k.gerichte);
+for (const stand of [...daten.staende, Object.assign(daten.markt, { id: '_platz' })]) {
+  const gerichte = (stand.speisekarte?.kategorien ?? []).flatMap((k) => k.gerichte);
   for (const f of [...(stand.eigene_fotos ?? []), ...gerichte.flatMap((g) => g.foto ?? [])]) {
     if (f.nachweis) nachweise[`${stand.id}/${path.basename(f.original)}`] = f.nachweis;
     const ordner = path.join(ziel, 'fotos', stand.id);
@@ -34,6 +34,7 @@ for (const stand of daten.staende) {
   delete stand.eigene_fotos;
   gerichte.forEach((g) => delete g.foto);
 }
+delete daten.markt.id;
 if (Object.keys(nachweise).length) await writeFile(path.join(ziel, 'fotos', 'nachweise.json'), JSON.stringify(nachweise, null, 1) + '\n');
 await writeFile(datei, JSON.stringify(daten, null, 1) + '\n');
 console.log(`${daten.staende.length} Stände nach ${datei} geschrieben`);

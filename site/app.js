@@ -98,7 +98,9 @@ function preisText(g) {
 }
 
 const foto = (f, alt) => `<img data-foto="${esc(f.datei)}" data-typ="${esc(f.typ)}" alt="${esc(alt)}">`;
-const bild = (s) => `<div class="bild" style="background:${farbe(s.motiv)}">${s.bilder[0] ? foto(s.bilder[0], s.anzeigename) : zeichnung(s.motiv)}</div>`;
+const symbol = (f) => f?.nachweis?.symbolbild ? '<span class="symbol">Symbolbild</span>' : '';
+const altText = (f, sonst) => f.nachweis?.alt ?? sonst;
+const bild = (s) => `<div class="bild" style="background:${farbe(s.motiv)}">${s.titelbild ? foto(s.titelbild, altText(s.titelbild, s.anzeigename)) + symbol(s.titelbild) : zeichnung(s.motiv)}</div>`;
 
 const herz = (s) => `<button type="button" class="herz" data-tun="favorit" data-id="${esc(s.id)}" aria-pressed="${favoriten.has(s.id)}" aria-label="${esc(s.anzeigename)} als Favorit merken">${icon('herz')}</button>`;
 
@@ -115,7 +117,7 @@ const nav = (jetzt) => `<nav class="nav" aria-label="Hauptmenü"><div class="bre
 const chip = (id, text, an) => `<label class="chip"><input type="checkbox" id="${id}" ${an ? 'checked' : ''}><span>${text}</span></label>`;
 
 const fuss = () => `<footer><div class="breite"><p>Daten vom ${esc(datum(modell.stand))}, noch nicht mit den Ständen abgestimmt. Alle Angaben ohne Gewähr.</p>
-  <button type="button" data-tun="sperren">Seite sperren</button></div></footer>`;
+  <p><a href="#/bilder">Bildnachweise</a> <button type="button" data-tun="sperren">Seite sperren</button></p></div></footer>`;
 
 let hinweisUhr;
 function hinweis(text) {
@@ -172,7 +174,7 @@ function uebersicht() {
         ${chip('offen', 'Jetzt geöffnet', filter.offen)}${chip('liefert', 'Mit Lieferdienst', filter.liefert)}${chip('favoriten', 'Favoriten', filter.favoriten)}
       </form>
       <div id="liste" aria-live="polite">${kacheln()}</div>
-      <p class="klein">Der Status folgt den regulären Öffnungszeiten, Feiertage sind nicht berücksichtigt. Gezeichnete Bilder sind Platzhalter, bis Fotos vorliegen.</p>
+      <p class="klein">Der Status folgt den regulären Öffnungszeiten, Feiertage sind nicht berücksichtigt. Symbolbilder und Zeichnungen sind Platzhalter, bis Fotos der Stände vorliegen.</p>
     </main>${fuss()}`;
   const form = app.querySelector('.filter');
   form.addEventListener('input', () => {
@@ -295,6 +297,7 @@ function kartenSeite() {
       <div class="rahmen"><div id="karte"></div><div id="auswahl">${auswahl()}</div></div>
       <ul class="kartenliste">${modell.staende.map((s) => `<li><button type="button" data-tun="pin" data-id="${esc(s.id)}" aria-pressed="${s.id === kartenStand}"><span class="punkt" style="background:${farbe(s.motiv)}">${zeichnung(s.motiv)}</span><span>${esc(s.anzeigename)}${statusText(s)}</span></button></li>`).join('')}</ul>
       <p class="klein" id="kartenhinweis"></p>
+      ${modell.markt.eigene_fotos?.length ? `<section class="ort"><h2>Der Platz</h2><div class="bilder">${modell.markt.eigene_fotos.map((f) => `<figure>${foto(f, altText(f, 'Hermann-Stöhr-Platz'))}<figcaption>${esc(f.nachweis?.alt)}${nachweis(f)}</figcaption></figure>`).join('')}</div></section>` : ''}
     </main>${fuss()}`;
   baueKarte();
 }
@@ -344,12 +347,27 @@ function zettelSeite(geteilt) {
 
 function gericht(g) {
   const preise = g.preise.length ? g.preise : [null];
-  return `<li id="${esc(g.id)}">${g.foto ? foto(g.foto, g.name) : ''}
-    <div class="was">${esc(g.name)}${g.ernaehrung ? ` <em>${g.ernaehrung}</em>` : ''}${g.hinweis ? `<small>${esc(g.hinweis)}</small>` : ''}${g.foto?.nachweis ? nachweis(g.foto) : ''}</div>
+  return `<li id="${esc(g.id)}">${g.foto ? foto(g.foto, altText(g.foto, g.name)) : ''}
+    <div class="was">${esc(g.name)}${g.ernaehrung ? ` <em>${g.ernaehrung}</em>` : ''}${g.hinweis ? `<small>${esc(g.hinweis)}</small>` : ''}${g.foto?.nachweis ? `<small><a href="#/bilder">${g.foto.nachweis.symbolbild ? 'Symbolbild' : 'Bildnachweis'}</a></small>` : ''}</div>
     <div class="preise">${preise.map((p) => `<div>${p?.name ? `<small>${esc(p.name)}</small>` : ''}<b class="preis">${p ? `${g.ab ? 'ab ' : ''}${euro(p.cent)}${g.unsicher ? '<small>unsicher</small>' : ''}` : '<small>Preis offen</small>'}</b>${zaehler(zettelKey(g, p), g.name + (p?.name ? ` ${p.name}` : ''))}</div>`).join('')}</div></li>`;
 }
 
-const nachweis = (f) => f.nachweis ? `<small class="nachweis">${f.nachweis.url ? link(f.nachweis.url, f.nachweis.text) : esc(f.nachweis.text)}</small>` : '';
+function nachweis({ nachweis: n }) {
+  if (!n) return '';
+  const lizenz = n.lizenz && n.lizenz_url && n.text.includes(n.lizenz);
+  const [vor, nach] = lizenz ? n.text.split(n.lizenz) : [n.text, ''];
+  return `<small class="nachweis">${n.url ? link(n.url, vor.replace(/, $/, '')) : esc(vor)}${lizenz ? `, ${link(n.lizenz_url, n.lizenz)}` : ''}${esc(nach)}</small>`;
+}
+
+function bilderSeite() {
+  const alle = [
+    ...(modell.markt.eigene_fotos ?? []).map((f) => ['Platz und Bahnhof', f]),
+    ...modell.staende.flatMap((s) => [...s.bilder, ...s.kategorien.flatMap((k) => k.gerichte).flatMap((g) => g.foto ?? [])].map((f) => [s.anzeigename, f])),
+  ];
+  app.innerHTML = `${kopf('Bildnachweise', 'Woher die Fotos stammen')}${nav(null)}<main class="breite schmal">
+    <p class="vorspann">Symbolbilder zeigen das Gericht, aber nicht das Essen des Standes. Die gezeichneten Bilder sind eigens für diese Seite entstanden.</p>
+    <ul class="nachweise">${alle.map(([wo, f]) => `<li>${foto(f, altText(f, wo))}<div><b>${esc(wo)}</b>${f.nachweis?.alt ? `<p>${esc(f.nachweis.alt)}</p>` : ''}${nachweis(f)}</div></li>`).join('')}</ul></main>${fuss()}`;
+}
 
 function kontakt(s) {
   const { telefon, email, website, social } = s.kontakt;
@@ -385,13 +403,13 @@ function standSeite(s, ziel) {
           <a class="knopf hell" href="#/karte/${esc(s.id)}">${icon('karte')}Karte</a>
           <a class="knopf hell" href="${esc(route(s))}" target="_blank" rel="noopener noreferrer">${icon('weg')}Route</a>
           <button type="button" class="knopf hell" data-tun="stand-teilen" data-id="${esc(s.id)}">${icon('teilen')}Teilen</button>${herz(s)}</p></div>
-      ${s.bilder[0] ? `<figure>${foto(s.bilder[0], `Foto von ${s.anzeigename}`)}${nachweis(s.bilder[0])}</figure>` : zeichnung(s.motiv)}
+      ${s.titelbild ? `<figure>${foto(s.titelbild, altText(s.titelbild, `Foto von ${s.anzeigename}`))}${symbol(s.titelbild)}<figcaption>${nachweis(s.titelbild)}</figcaption></figure>` : zeichnung(s.motiv)}
     </div></header>${nav(null)}
     <main class="breite stand">
       <section>
         <p class="vorspann">${esc(s.beschreibung)}</p>
         ${s.zuPruefen ? `<p class="achtung">${s.vermutlichWeg ? 'Dieser Stand ist vermutlich nicht mehr vor Ort.' : 'Es ist nicht geklärt, ob dieser Stand noch da ist oder zum Markt gehört.'}</p>` : ''}
-        ${s.bilder.length > 1 ? `<div class="bilder">${s.bilder.slice(1).map((f) => `<figure>${foto(f, `Foto von ${s.anzeigename}`)}${nachweis(f)}</figure>`).join('')}</div>` : ''}
+        ${s.bilder.length > 1 ? `<div class="bilder">${s.bilder.slice(1).map((f) => `<figure>${foto(f, altText(f, `Foto von ${s.anzeigename}`))}<figcaption>${nachweis(f)}</figcaption></figure>`).join('')}</div>` : ''}
         <h2>Speisekarte</h2>
         ${s.kategorien.length ? `<p class="klein">${hatPreise
           ? `${esc(sk.preisart ?? 'Preise')} (Preisstand: ${esc(datum(sk.stand_der_preise))})` : 'Zu diesen Gerichten sind keine Preise bekannt.'}</p>
@@ -416,17 +434,21 @@ function standSeite(s, ziel) {
 }
 
 const fotoUrls = new Map();
-async function ladeFotos() {
-  for (const img of app.querySelectorAll('img[data-foto]:not([src])')) {
-    const { foto: datei, typ } = img.dataset;
-    try {
-      if (!fotoUrls.has(datei)) {
-        fotoUrls.set(datei, URL.createObjectURL(new Blob([await entschluesseln(schluessel, await lade(datei))], { type: typ })));
-      }
-      img.src = fotoUrls.get(datei);
-    } catch { img.remove(); }
-  }
+async function ladeFoto(img) {
+  const { foto: datei, typ } = img.dataset;
+  try {
+    // Das Versprechen merken, damit dasselbe Foto nur einmal geladen wird.
+    if (!fotoUrls.has(datei)) {
+      fotoUrls.set(datei, lade(datei).then((d) => entschluesseln(schluessel, d)).then((d) => URL.createObjectURL(new Blob([d], { type: typ }))));
+    }
+    img.src = await fotoUrls.get(datei);
+  } catch { fotoUrls.delete(datei); img.remove(); }
 }
+// Fotos erst laden, wenn sie in die Nähe des Bildschirms kommen.
+const sicht = new IntersectionObserver((eintr) => {
+  for (const e of eintr) if (e.isIntersecting) { sicht.unobserve(e.target); ladeFoto(e.target); }
+}, { rootMargin: '400px' });
+const ladeFotos = () => app.querySelectorAll('img[data-foto]:not([src])').forEach((img) => sicht.observe(img));
 
 /* Aktionen */
 
@@ -460,7 +482,7 @@ const AKTIONEN = {
     favoriten.has(d.id) ? favoriten.delete(d.id) : favoriten.add(d.id);
     speicher.setze('favoriten', [...favoriten]);
     app.querySelectorAll('.herz').forEach((h) => h.setAttribute('aria-pressed', favoriten.has(h.dataset.id)));
-    if (filter.favoriten && app.querySelector('#favoriten')) app.querySelector('#liste').innerHTML = kacheln();
+    if (filter.favoriten && app.querySelector('#favoriten')) { app.querySelector('#liste').innerHTML = kacheln(); ladeFotos(); }
   },
   mehr: (d) => aendere(d.key, 1),
   weniger: (d) => aendere(d.key, -1),
@@ -509,6 +531,7 @@ function zeige() {
   if (stand) { gesprungen = standSeite(stand, rest.join('/')); titel = stand.anzeigename; }
   else if (seite === 'gerichte') { gerichteSeite(); titel = 'Gerichte'; }
   else if (seite === 'zettel') { zettelSeite(arg); titel = 'Merkzettel'; }
+  else if (seite === 'bilder') { bilderSeite(); titel = 'Bildnachweise'; }
   else if (seite === 'karte') { if (arg) kartenStand = modell.staende.find((s) => s.id === arg)?.id ?? null; kartenSeite(); titel = 'Karte'; }
   else uebersicht();
   document.title = titel ? `${titel} · Ostbahnhof Streetfood` : 'Ostbahnhof Streetfood';
