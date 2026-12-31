@@ -29,8 +29,9 @@ await mkdir(ziel, { recursive: true });
 const nachweisDatei = path.join(quelle, 'fotos', 'nachweise.json');
 const nachweise = existsSync(nachweisDatei) ? JSON.parse(await readFile(nachweisDatei, 'utf8')) : {};
 let anzahl = 0;
-for (const stand of daten.staende) {
-  const gerichte = stand.speisekarte.kategorien.flatMap((k) => k.gerichte);
+// Fotos vom Ort selbst liegen in daten/fotos/_platz/.
+for (const stand of [...daten.staende, Object.assign(daten.markt, { id: '_platz' })]) {
+  const gerichte = (stand.speisekarte?.kategorien ?? []).flatMap((k) => k.gerichte);
   delete stand.eigene_fotos;
   gerichte.forEach((g) => delete g.foto);
   const ordner = path.join(quelle, 'fotos', stand.id);
@@ -47,6 +48,7 @@ for (const stand of daten.staende) {
     else (stand.eigene_fotos ??= []).push(foto);
   }
 }
+delete daten.markt.id;
 await writeFile(path.join(ziel, 'staende.bin'),
   await verschluesseln(schluessel, salt, new TextEncoder().encode(JSON.stringify(daten))));
 console.log(`${daten.staende.length} Stände und ${anzahl} Fotos verschlüsselt nach ${ziel}/`);

@@ -51,6 +51,7 @@ export function baueModell(roh) {
       zuPruefen: !/^(sicher|wahrscheinlich(?! nicht))/.test(s.zugehoerigkeit_markt),
       vermutlichWeg: /nicht mehr/.test(s.zugehoerigkeit_markt),
       bilder: s.eigene_fotos ?? [],
+      titelbild: s.eigene_fotos?.[0] ?? kategorien.flatMap((k) => k.gerichte).find((g) => g.foto)?.foto ?? null,
     };
   });
   // Nummern laufen auf dem Lageplan von Nord nach Süd, ungeklärte Stände zuletzt.

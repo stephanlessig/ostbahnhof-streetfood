@@ -23,7 +23,7 @@ npm start                  # Vorschau auf http://localhost:8080
 npm test
 ```
 
-Fotos kommen nach `daten/fotos/<stand-id>/`. Heißt die Datei wie ein Gericht (`butter-chicken.jpg`), erscheint sie dort, sonst oben auf der Seite des Standes. Bitte nur eigene oder freigegebene Fotos verwenden und vorher auf etwa 1600 Pixel Breite verkleinern. Bildnachweise stehen in `daten/fotos/nachweise.json`: `{"<stand-id>/<datei>": {"text": "Foto: …", "url": "https://…"}}`.
+Fotos kommen nach `daten/fotos/<stand-id>/`. Heißt die Datei wie ein Gericht (`butter-chicken.jpg`), erscheint sie dort, sonst oben auf der Seite des Standes. Bitte nur eigene oder freigegebene Fotos verwenden und vorher auf etwa 1600 Pixel Breite verkleinern. Bildnachweise stehen in `daten/fotos/nachweise.json`: `{"<stand-id>/<datei>": {"text": "Foto: …", "url": "https://…", "lizenz": "CC BY 4.0", "lizenz_url": "https://…", "alt": "…", "symbolbild": true}}`. Fotos vom Platz liegen in `daten/fotos/_platz/`. Alle Nachweise erscheinen auf der Seite unter „Bildnachweise“.
 
 Ohne Foto zeigt die Seite eine Zeichnung. Welche, bestimmt das Feld `motiv` des Standes, die Auswahl steht in `site/bilder.js`.
 
@@ -43,7 +43,7 @@ Ob ein Stand in der Hauptliste steht, entscheidet `zugehoerigkeit_markt`: `siche
 
 ## Karte
 
-Die Karte lädt erst nach Zustimmung. Ohne Eintrag in `site/config.js` nutzt sie OpenStreetMap. Mit Google-Schlüssel fragt sie vor jeder Google-Karte einen Zähler (`zaehlerUrl`, antwortet `true` oder `false`) und wechselt zu OpenStreetMap, wenn das Kontingent verbraucht ist, der Zähler nicht antwortet oder Google einen Fehler meldet. Das Gratis-Kontingent gilt je Google-Rechnungskonto, also für alle Websites desselben Kontos zusammen.
+Die Karte lädt erst nach Zustimmung. Ohne Eintrag in `site/config.js` nutzt sie OpenStreetMap. Mit Google-Schlüssel fragt sie vor jeder Google-Karte einen Zähler (`zaehlerUrl`, antwortet `true` oder `false`) und wechselt zu OpenStreetMap, wenn das Kontingent verbraucht ist, der Zähler nicht antwortet oder Google einen Fehler meldet. Das Gratis-Kontingent gilt je Google-Rechnungskonto, also für alle Websites desselben Kontos zusammen. Der Zähler liegt deshalb in der Supabase-Datenbank des Berlin Apartment Finder (`supabase/karten-zaehler.sql`) und erlaubt 20 Google-Karten am Tag.
 
 ## Merkzettel und Bestellungen
 

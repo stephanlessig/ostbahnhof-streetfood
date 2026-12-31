@@ -86,7 +86,9 @@ test('Verschlüsseln und Entschlüsseln erhält Daten und Fotos', async () => {
   await writeFile(path.join(tmp, 'ein/staende.json'), JSON.stringify(roh(stand('a'))));
   await writeFile(path.join(tmp, 'ein/fotos/a/tee.jpg'), 'bild-eins');
   await writeFile(path.join(tmp, 'ein/fotos/a/wagen.jpg'), 'bild-zwei');
-  const nachweise = { 'a/tee.jpg': { text: 'Foto: Test', url: 'https://example.org' } };
+  const nachweise = { 'a/tee.jpg': { text: 'Foto: Test', url: 'https://example.org' }, '_platz/platz.png': { text: 'Foto: Platz' } };
+  await mkdir(path.join(tmp, 'ein/fotos/_platz'));
+  await writeFile(path.join(tmp, 'ein/fotos/_platz/platz.png'), 'bild-drei');
   await writeFile(path.join(tmp, 'ein/fotos/nachweise.json'), JSON.stringify(nachweise));
   const lauf = (skript, e) => execFileSync('node', [`scripts/${skript}.mjs`], { env: e, stdio: 'pipe' });
   lauf('verschluesseln', env('ein'));
@@ -100,6 +102,7 @@ test('Verschlüsseln und Entschlüsseln erhält Daten und Fotos', async () => {
   assert.deepEqual(JSON.parse(await readFile(path.join(tmp, 'aus/staende.json'))), roh(stand('a')));
   assert.deepEqual(JSON.parse(await readFile(path.join(tmp, 'aus/fotos/nachweise.json'))), nachweise);
   assert.equal(await readFile(path.join(tmp, 'aus/fotos/a/tee.jpg'), 'utf8'), 'bild-eins');
+  assert.equal(await readFile(path.join(tmp, 'aus/fotos/_platz/platz.png'), 'utf8'), 'bild-drei');
   assert.equal(await readFile(path.join(tmp, 'aus/fotos/a/wagen.jpg'), 'utf8'), 'bild-zwei');
 });
 
