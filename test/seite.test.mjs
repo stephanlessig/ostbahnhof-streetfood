@@ -6,7 +6,8 @@ import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { entschluesseln, saltAus, schluesselAus } from '../site/krypto.js';
-import { baueModell, berlinJetzt, entpacke, lageplan, oeffnung, packe, suche, zeitraeume, zettel, zettelKey } from '../site/modell.js';
+import { baueModell, berlinJetzt, entpacke, lageplan, oeffnung, packe, suche, texte, zeitraeume, zettel, zettelKey } from '../site/modell.js';
+import { datum, euro, setzeSprache } from '../site/sprache.js';
 
 const stand = (id, extra = {}) => ({
   id, name: id, status: 'aktiv', zugehoerigkeit_markt: 'sicher', kueche: 'Test', beschreibung: '',
@@ -74,6 +75,23 @@ test('Merkzettel rechnet über Stände hinweg und lässt sich teilen', () => {
   assert.deepEqual(entpacke('%%%'), {});
 });
 
+test('Englisch: übersetzte Texte, gleiche IDs und Merkzettel, Suche in beiden Sprachen', (t) => {
+  t.after(() => setzeSprache('de'));
+  const r = { ...roh(stand('a', { oeffnungszeiten: taeglich('11:00-22:00') })), en: { 'Käse-Törtchen': 'Cheese tart', groß: 'large', Süßes: 'Sweets' } };
+  const de = baueModell(r).staende[0];
+  assert.equal(euro(550) + datum(' 2026-07-05'), '5,50\u00a0€ 05.07.2026');
+  setzeSprache('en');
+  const en = baueModell(r).staende[0];
+  const [torte, , tee] = en.kategorien[0].gerichte;
+  assert.deepEqual([en.kategorien[0].name, torte.name, torte.original, tee.preise[1].name, tee.original], ['Sweets', 'Cheese tart', 'Käse-Törtchen', 'large', null]);
+  const keys = (s) => s.kategorien[0].gerichte.flatMap((g) => g.preise.map((p) => zettelKey(g, p)));
+  assert.deepEqual(keys(en), keys(de));
+  for (const s of [de, en]) for (const w of ['törtchen', 'tart']) assert.equal(suche([s], w)[0].gerichte.length, 2);
+  assert.equal(oeffnung(en, { tag: 0, minute: 660 }).text, 'until 22:00');
+  assert.equal(euro(550) + datum(' 2026-07-05, 2026-07'), '€5.50 5 Jul 2026, Jul 2026');
+  assert.deepEqual(texte(r).filter((x) => !r.en[x]), ['Test', 'aktiv', 'C.3 Tee', 'klein']);
+});
+
 test('Marker am selben Ort werden getrennt', () => {
   const [a, b] = lageplan([stand('a'), stand('b')], 5);
   assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 4.9);
@@ -90,6 +108,7 @@ test('Verschlüsseln und Entschlüsseln erhält Daten und Fotos', async () => {
   await mkdir(path.join(tmp, 'ein/fotos/_platz'));
   await writeFile(path.join(tmp, 'ein/fotos/_platz/platz.png'), 'bild-drei');
   await writeFile(path.join(tmp, 'ein/fotos/nachweise.json'), JSON.stringify(nachweise));
+  await writeFile(path.join(tmp, 'ein/en.json'), JSON.stringify({ Süßes: 'Sweets' }));
   const lauf = (skript, e) => execFileSync('node', [`scripts/${skript}.mjs`], { env: e, stdio: 'pipe' });
   lauf('verschluesseln', env('ein'));
   const bin = await readFile(path.join(tmp, 'bin/staende.bin'));
@@ -100,6 +119,7 @@ test('Verschlüsseln und Entschlüsseln erhält Daten und Fotos', async () => {
   assert.throws(() => lauf('entschluesseln', { ...env('falsch'), SEITEN_PASSWORT: 'falsches-passwort' }));
   lauf('entschluesseln', env('aus'));
   assert.deepEqual(JSON.parse(await readFile(path.join(tmp, 'aus/staende.json'))), roh(stand('a')));
+  assert.deepEqual(JSON.parse(await readFile(path.join(tmp, 'aus/en.json'))), { Süßes: 'Sweets' });
   assert.deepEqual(JSON.parse(await readFile(path.join(tmp, 'aus/fotos/nachweise.json'))), nachweise);
   assert.equal(await readFile(path.join(tmp, 'aus/fotos/a/tee.jpg'), 'utf8'), 'bild-eins');
   assert.equal(await readFile(path.join(tmp, 'aus/fotos/_platz/platz.png'), 'utf8'), 'bild-drei');

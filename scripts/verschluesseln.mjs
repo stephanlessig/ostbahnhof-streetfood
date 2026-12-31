@@ -5,7 +5,7 @@ import { readFile, writeFile, readdir, mkdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { schluesselAus, neuesSalt, verschluesseln } from '../site/krypto.js';
-import { slug } from '../site/modell.js';
+import { slug, texte } from '../site/modell.js';
 
 const passwort = process.env.SEITEN_PASSWORT;
 if (!passwort || passwort.trim().length < 12) {
@@ -49,6 +49,11 @@ for (const stand of [...daten.staende, Object.assign(daten.markt, { id: '_platz'
   }
 }
 delete daten.markt.id;
+// daten/en.json: { "<deutscher Text>": "<englischer Text>" }
+const enDatei = path.join(quelle, 'en.json');
+if (existsSync(enDatei)) daten.en = JSON.parse(await readFile(enDatei, 'utf8'));
+const fehlt = texte(daten).filter((t) => !Object.hasOwn(daten.en ?? {}, t));
+if (fehlt.length) console.warn(`Ohne englische Übersetzung (${fehlt.length}):\n  ${fehlt.join('\n  ')}`);
 await writeFile(path.join(ziel, 'staende.bin'),
   await verschluesseln(schluessel, salt, new TextEncoder().encode(JSON.stringify(daten))));
 console.log(`${daten.staende.length} Stände und ${anzahl} Fotos verschlüsselt nach ${ziel}/`);
