@@ -25,6 +25,9 @@ const schluessel = await schluesselAus(passwort, salt);
 await rm(ziel, { recursive: true, force: true });
 await mkdir(ziel, { recursive: true });
 
+// daten/fotos/nachweise.json: { "<stand-id>/<datei>": { "text": "Foto: …", "url": "https://…" } }
+const nachweisDatei = path.join(quelle, 'fotos', 'nachweise.json');
+const nachweise = existsSync(nachweisDatei) ? JSON.parse(await readFile(nachweisDatei, 'utf8')) : {};
 let anzahl = 0;
 for (const stand of daten.staende) {
   const gerichte = stand.speisekarte.kategorien.flatMap((k) => k.gerichte);
@@ -37,7 +40,8 @@ for (const stand of daten.staende) {
     if (!typ) { console.warn(`Übersprungen (kein Bildformat): ${stand.id}/${name}`); continue; }
     const datei = `foto-${++anzahl}.bin`;
     await writeFile(path.join(ziel, datei), await verschluesseln(schluessel, salt, await readFile(path.join(ordner, name))));
-    const foto = { datei, typ, original: name };
+    const foto = { datei, typ, original: name, nachweis: nachweise[`${stand.id}/${name}`] ?? null };
+    if (!foto.nachweis) console.warn(`Ohne Bildnachweis: ${stand.id}/${name}`);
     const treffer = gerichte.filter((g) => fotoNamen(g).includes(slug(path.parse(name).name)));
     if (treffer.length) treffer.forEach((g) => { g.foto = foto; });
     else (stand.eigene_fotos ??= []).push(foto);

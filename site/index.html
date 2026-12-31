@@ -5,9 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Bewusst keine robots.txt-Sperre: Suchmaschinen müssen die Seite abrufen dürfen, um noindex zu sehen. -->
 <meta name="robots" content="noindex, nofollow, noarchive">
-<meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#14236b">
+<!-- OpenStreetMap verlangt die Herkunft der Seite, nicht den genauen Pfad. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https://tile.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://*.google.com; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://*.gstatic.com; worker-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#2b1512">
 <title>Ostbahnhof Streetfood</title>
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="style.css">
@@ -15,18 +16,22 @@
 <body>
 <div id="app">
   <main class="tor">
-    <h1>Ostbahnhof Streetfood</h1>
-    <p>Diese Seite ist noch nicht öffentlich.</p>
-    <form id="tor">
-      <label for="passwort">Passwort</label>
-      <input id="passwort" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
-      <label class="merken"><input id="merken" type="checkbox"> Auf diesem Gerät merken</label>
-      <button>Öffnen</button>
-      <p id="fehler" role="alert"></p>
-    </form>
-    <noscript><p>Zum Entschlüsseln der Inhalte wird JavaScript benötigt.</p></noscript>
+    <div id="torbild"></div>
+    <div class="torkarte">
+      <h1>Ostbahnhof Streetfood</h1>
+      <p>Diese Seite ist noch nicht öffentlich.</p>
+      <form id="tor">
+        <label for="passwort">Passwort</label>
+        <input id="passwort" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+        <label class="merken"><input id="merken" type="checkbox"> Auf diesem Gerät merken</label>
+        <button class="knopf">Öffnen</button>
+        <p id="fehler" role="alert"></p>
+      </form>
+      <noscript><p>Zum Entschlüsseln der Inhalte wird JavaScript benötigt.</p></noscript>
+    </div>
   </main>
 </div>
+<div id="hinweis" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
 </html>
