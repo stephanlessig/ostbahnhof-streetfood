@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Bewusst keine robots.txt-Sperre: Suchmaschinen müssen die Seite abrufen dürfen, um noindex zu sehen. -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' blob: data:; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#14236b">
+<title>Ostbahnhof Streetfood</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main class="tor">
+    <h1>Ostbahnhof Streetfood</h1>
+    <p>Diese Seite ist noch nicht öffentlich.</p>
+    <form id="tor">
+      <label for="passwort">Passwort</label>
+      <input id="passwort" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+      <label class="merken"><input id="merken" type="checkbox"> Auf diesem Gerät merken</label>
+      <button>Öffnen</button>
+      <p id="fehler" role="alert"></p>
+    </form>
+    <noscript><p>Zum Entschlüsseln der Inhalte wird JavaScript benötigt.</p></noscript>
+  </main>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

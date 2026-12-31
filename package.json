@@ -1,0 +1,12 @@
+{
+  "name": "ostbahnhof-streetfood",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "verschluesseln": "node scripts/verschluesseln.mjs",
+    "entschluesseln": "node scripts/entschluesseln.mjs",
+    "start": "python3 -m http.server 8080 --directory site",
+    "test": "node --test"
+  }
+}

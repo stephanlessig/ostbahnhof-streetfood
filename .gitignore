@@ -1,0 +1,4 @@
+# Klartext-Daten und Fotos dürfen nie in dieses öffentliche Repository.
+/daten/
+/.env
+node_modules/
