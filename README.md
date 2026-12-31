@@ -23,7 +23,9 @@ npm start                  # Vorschau auf http://localhost:8080
 npm test
 ```
 
-Fotos kommen nach `daten/fotos/<stand-id>/`. Heißt die Datei wie ein Gericht (`butter-chicken.jpg`), erscheint sie dort, sonst oben auf der Seite des Standes. Bitte nur eigene oder freigegebene Fotos verwenden und vorher auf etwa 1600 Pixel Breite verkleinern.
+Fotos kommen nach `daten/fotos/<stand-id>/`. Heißt die Datei wie ein Gericht (`butter-chicken.jpg`), erscheint sie dort, sonst oben auf der Seite des Standes. Bitte nur eigene oder freigegebene Fotos verwenden und vorher auf etwa 1600 Pixel Breite verkleinern. Bildnachweise stehen in `daten/fotos/nachweise.json`: `{"<stand-id>/<datei>": {"text": "Foto: …", "url": "https://…"}}`.
+
+Ohne Foto zeigt die Seite eine Zeichnung. Welche, bestimmt das Feld `motiv` des Standes, die Auswahl steht in `site/bilder.js`.
 
 Ob ein Stand in der Hauptliste steht, entscheidet `zugehoerigkeit_markt`: `sicher` und `wahrscheinlich` stehen oben, alles andere unter „Noch zu klären“.
 
@@ -33,13 +35,22 @@ Ob ein Stand in der Hauptliste steht, entscheidet `zugehoerigkeit_markt`: `siche
 | --- | --- |
 | `site/` | Die fertige Website, ohne Build-Schritt |
 | `site/modell.js` | Datenmodell, Öffnungszeiten, Suche, Lageplan |
+| `site/karte.js` | Karte mit OpenStreetMap oder Google Maps |
+| `site/bilder.js` | Gezeichnete Platzhalter und Marktszene |
+| `site/config.js` | Öffentliche Einstellungen, etwa für Google Maps |
 | `site/krypto.js` | Verschlüsselung für Browser und Skripte |
 | `scripts/` | Ver- und Entschlüsseln der Inhalte |
 
-Jedes Gericht hat im Datenmodell eine eindeutige ID und Preise in Cent. Darauf kann später ein Warenkorb über mehrere Stände aufsetzen. Bestellungen brauchen zusätzlich einen Server, GitHub Pages liefert nur statische Dateien.
+## Karte
+
+Die Karte lädt erst nach Zustimmung. Ohne Eintrag in `site/config.js` nutzt sie OpenStreetMap. Mit Google-Schlüssel fragt sie vor jeder Google-Karte einen Zähler (`zaehlerUrl`, antwortet `true` oder `false`) und wechselt zu OpenStreetMap, wenn das Kontingent verbraucht ist, der Zähler nicht antwortet oder Google einen Fehler meldet. Das Gratis-Kontingent gilt je Google-Rechnungskonto, also für alle Websites desselben Kontos zusammen.
+
+## Merkzettel und Bestellungen
+
+Jedes Gericht hat im Datenmodell eine eindeutige ID und Preise in Cent. Der Merkzettel rechnet damit über mehrere Stände hinweg und liegt nur im Browser. Favoriten ebenso. Bestellungen brauchen zusätzlich einen Server, GitHub Pages liefert nur statische Dateien.
 
 ## Veröffentlichung
 
 `.github/workflows/seite.yml` testet jede Änderung und veröffentlicht `main` auf GitHub Pages. Dafür muss unter Settings > Pages als Quelle „GitHub Actions“ gewählt sein. Die eigene Domain wird ebenfalls dort eingetragen.
 
-Die Schrift Barlow steht unter der SIL Open Font License (`site/fonts/LICENSE`).
+Die Schriften Bagel Fat One und Figtree stehen unter der SIL Open Font License (`site/fonts/LICENSE`), Leaflet unter BSD-2-Clause (`site/vendor/leaflet-LICENSE`).

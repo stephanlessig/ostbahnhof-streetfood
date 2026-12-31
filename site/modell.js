@@ -11,6 +11,10 @@ export const slug = (text) => text.toLowerCase()
 
 const cent = (eur) => Math.round(eur * 100);
 
+// Nur ausdrücklich als vegan oder vegetarisch bezeichnete Gerichte, es wird nichts geraten.
+const ernaehrung = (text) => /vegan/i.test(text) ? 'vegan' : /vegetar|veggie|vegi\b/i.test(text) ? 'vegetarisch' : null;
+const NEBENBEI = /getränk|drink|dip|soße|sauce|extra|beilage|tee|kaffee|smoothie|saft|säfte|shake|limo|topping/i;
+
 function preise(g) {
   if (g.varianten_eur) return Object.entries(g.varianten_eur).map(([name, eur]) => ({ name, cent: cent(eur) }));
   return g.preis_eur == null ? [] : [{ name: null, cent: cent(g.preis_eur) }];
@@ -33,6 +37,8 @@ export function baueModell(roh) {
           ab: Boolean(g.ab_preis),
           unsicher: Boolean(g.preis_unsicher),
           foto: g.foto ?? null,
+          ernaehrung: ernaehrung(`${k.kategorie} ${g.name} ${g.hinweis ?? ''}`),
+          nebenbei: NEBENBEI.test(`${k.kategorie} ${/^extra /i.test(g.name) ? 'extras' : ''}`),
         };
       }),
     }));
@@ -93,6 +99,39 @@ export function oeffnung(stand, jetzt = berlinJetzt()) {
   return { art: 'unbekannt', text: 'Zeiten unbekannt' };
 }
 
+// Merkzettel: { "<gericht-id>|<variante>": anzahl }. Preise sind Richtwerte aus der Recherche.
+export const zettelKey = (g, p) => `${g.id}|${p?.name ?? ''}`;
+
+export function zettel(modell, eintraege) {
+  const gruppen = modell.staende.map((stand) => {
+    const posten = stand.kategorien.flatMap((k) => k.gerichte).flatMap((g) => (g.preise.length ? g.preise : [null])
+      .map((p) => ({ key: zettelKey(g, p), gericht: g, variante: p?.name ?? null, cent: p?.cent ?? null }))
+      .filter((x) => eintraege[x.key] > 0).map((x) => ({ ...x, anzahl: eintraege[x.key] })));
+    return { stand, posten, summe: posten.reduce((s, x) => s + x.anzahl * (x.cent ?? 0), 0) };
+  }).filter((g) => g.posten.length);
+  const alle = gruppen.flatMap((g) => g.posten);
+  return {
+    gruppen,
+    summe: gruppen.reduce((s, g) => s + g.summe, 0),
+    anzahl: alle.reduce((s, x) => s + x.anzahl, 0),
+    unvollstaendig: alle.some((x) => x.cent == null || x.gericht.ab || x.gericht.unsicher),
+  };
+}
+
+const HOECHSTENS = 99;
+export function packe(eintraege) {
+  return btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify(eintraege))))
+    .replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+// Geteilte Links kommen von außen: nur ganze Zahlen von 1 bis 99 übernehmen.
+export function entpacke(text) {
+  try {
+    const bytes = Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+    return Object.fromEntries(Object.entries(JSON.parse(new TextDecoder().decode(bytes)))
+      .filter(([, n]) => Number.isInteger(n) && n > 0 && n <= HOECHSTENS));
+  } catch { return {}; }
+}
+
 const falte = (t) => slug(t ?? '').replace(/-/g, ' ');
 
 // Findet Stände über Name, Küche und Beschreibung sowie einzelne Gerichte.
@@ -108,30 +147,30 @@ export function suche(staende, eingabe) {
   });
 }
 
-// Rechnet Koordinaten in Meter um und schiebt überlappende Marker auseinander.
+// Schiebt überlappende Marker auseinander. Abstand und x/y in Metern, dazu die neue Koordinate.
 export function lageplan(staende, abstand) {
+  if (!staende.length) return [];
   const lat0 = Math.max(...staende.map((s) => s.koordinaten.lat));
   const lng0 = Math.min(...staende.map((s) => s.koordinaten.lng));
-  const proLng = 111_320 * Math.cos(lat0 * Math.PI / 180);
+  const proLat = 111_320;
+  const proLng = proLat * Math.cos(lat0 * Math.PI / 180);
   const punkte = staende.map((stand) => ({
-    stand, x: (stand.koordinaten.lng - lng0) * proLng, y: (lat0 - stand.koordinaten.lat) * 111_320,
+    stand, x: (stand.koordinaten.lng - lng0) * proLng, y: (lat0 - stand.koordinaten.lat) * proLat,
   }));
-  for (let runde = 0; runde < 200; runde++) {
+  for (let runde = 0; runde < 300; runde++) {
     let bewegt = false;
     for (let i = 0; i < punkte.length; i++) for (let j = i + 1; j < punkte.length; j++) {
       const a = punkte[i];
       const b = punkte[j];
-      let dx = b.x - a.x;
-      let dy = b.y - a.y;
-      let d = Math.hypot(dx, dy);
+      const d = Math.hypot(b.x - a.x, b.y - a.y);
       if (d >= abstand - 0.01) continue;
-      if (d < 0.01) { dx = 1; dy = 0; d = 1; }
-      const s = (abstand - Math.min(d, Math.hypot(b.x - a.x, b.y - a.y))) / 2;
-      a.x -= dx / d * s; a.y -= dy / d * s;
-      b.x += dx / d * s; b.y += dy / d * s;
+      const [ux, uy] = d < 0.01 ? [1, 0] : [(b.x - a.x) / d, (b.y - a.y) / d];
+      const s = (abstand - d) / 2;
+      a.x -= ux * s; a.y -= uy * s;
+      b.x += ux * s; b.y += uy * s;
       bewegt = true;
     }
     if (!bewegt) break;
   }
-  return punkte;
+  return punkte.map((p) => ({ ...p, lat: lat0 - p.y / proLat, lng: lng0 + p.x / proLng }));
 }
