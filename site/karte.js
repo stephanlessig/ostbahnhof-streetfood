@@ -2,6 +2,7 @@
 // Die Karte wird einmal erzeugt und wiederverwendet, weil Google jede neue Karte zählt.
 import { config } from './config.js';
 import { lageplan } from './modell.js';
+import { L as uebersetzt, sprache } from './sprache.js';
 
 const MITTE = [52.51172, 13.43472];
 const PIN = 46; // Pixel, die ein Marker mindestens Platz bekommt
@@ -26,11 +27,11 @@ async function osm(el) {
   const L = window.L;
   const m = L.map(el, { zoomControl: false }).setView(MITTE, 18);
   const ebene = L.layerGroup().addTo(m);
-  L.control.zoom({ position: 'topright', zoomInTitle: 'Vergrößern', zoomOutTitle: 'Verkleinern' }).addTo(m);
+  L.control.zoom({ position: 'topright', zoomInTitle: uebersetzt('Vergrößern', 'Zoom in'), zoomOutTitle: uebersetzt('Verkleinern', 'Zoom out') }).addTo(m);
   m.attributionControl.setPrefix(false);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxNativeZoom: 19, maxZoom: 20,
-    attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap-Mitwirkende</a>',
+    attribution: `© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">${uebersetzt('OpenStreetMap-Mitwirkende', 'OpenStreetMap contributors')}</a>`,
   }).addTo(m);
   return {
     dienst: 'osm',
@@ -56,7 +57,7 @@ async function google(el) {
     await Promise.race([
       new Promise((ja, nein) => {
         window.karteBereit = ja;
-        skript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(config.googleMapsKey)}&language=de&region=DE&loading=async&callback=karteBereit`).catch(nein);
+        skript(`https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(config.googleMapsKey)}&language=${sprache}&region=DE&loading=async&callback=karteBereit`).catch(nein);
       }),
       new Promise((_, nein) => setTimeout(() => nein(new Error('Google Maps antwortet nicht')), 10_000)),
     ]);

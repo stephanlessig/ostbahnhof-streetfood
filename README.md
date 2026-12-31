@@ -29,12 +29,20 @@ Ohne Foto zeigt die Seite eine Zeichnung. Welche, bestimmt das Feld `motiv` des 
 
 Ob ein Stand in der Hauptliste steht, entscheidet `zugehoerigkeit_markt`: `sicher` und `wahrscheinlich` stehen oben, alles andere unter „Noch zu klären“.
 
+## Deutsch und Englisch
+
+Die Flaggen oben rechts schalten die Sprache um. Beim ersten Besuch entscheidet die Sprache des Browsers.
+
+- **Oberfläche:** Beide Fassungen stehen im Code nebeneinander, etwa `L('Stände', 'Stalls')`.
+- **Inhalte:** `daten/en.json` ordnet jedem deutschen Text aus `daten/staende.json` die englische Fassung zu. `npm run verschluesseln` listet Texte ohne Übersetzung auf, sie erscheinen sonst auch auf Englisch deutsch.
+
 ## Aufbau
 
 | Pfad | Aufgabe |
 | --- | --- |
 | `site/` | Die fertige Website, ohne Build-Schritt |
 | `site/modell.js` | Datenmodell, Öffnungszeiten, Suche, Lageplan |
+| `site/sprache.js` | Sprachwahl, Datum und Preise je Sprache |
 | `site/karte.js` | Karte mit OpenStreetMap oder Google Maps |
 | `site/bilder.js` | Gezeichnete Platzhalter und Marktszene |
 | `site/config.js` | Öffentliche Einstellungen, etwa für Google Maps |

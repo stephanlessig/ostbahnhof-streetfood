@@ -36,5 +36,7 @@ for (const stand of [...daten.staende, Object.assign(daten.markt, { id: '_platz'
 }
 delete daten.markt.id;
 if (Object.keys(nachweise).length) await writeFile(path.join(ziel, 'fotos', 'nachweise.json'), JSON.stringify(nachweise, null, 1) + '\n');
+if (daten.en) await writeFile(path.join(ziel, 'en.json'), JSON.stringify(daten.en, null, 1) + '\n');
+delete daten.en;
 await writeFile(datei, JSON.stringify(daten, null, 1) + '\n');
 console.log(`${daten.staende.length} Stände nach ${datei} geschrieben`);

@@ -14,20 +14,21 @@
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
+<div id="sprache" role="group" aria-label="Sprache"></div>
 <div id="app">
   <main class="tor">
     <div id="torbild"></div>
     <div class="torkarte">
       <h1>Ostbahnhof Streetfood</h1>
-      <p>Diese Seite ist noch nicht öffentlich.</p>
+      <p data-en="This site is not public yet.">Diese Seite ist noch nicht öffentlich.</p>
       <form id="tor">
-        <label for="passwort">Passwort</label>
+        <label for="passwort" data-en="Password">Passwort</label>
         <input id="passwort" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
-        <label class="merken"><input id="merken" type="checkbox"> Auf diesem Gerät merken</label>
-        <button class="knopf">Öffnen</button>
+        <label class="merken"><input id="merken" type="checkbox"> <span data-en="Remember on this device">Auf diesem Gerät merken</span></label>
+        <button class="knopf" data-en="Open">Öffnen</button>
         <p id="fehler" role="alert"></p>
       </form>
-      <noscript><p>Zum Entschlüsseln der Inhalte wird JavaScript benötigt.</p></noscript>
+      <noscript><p>Zum Entschlüsseln der Inhalte wird JavaScript benötigt. JavaScript is needed to decrypt this site.</p></noscript>
     </div>
   </main>
 </div>

@@ -1,8 +1,11 @@
 // Macht aus den Rohdaten das Modell, mit dem die Oberfläche arbeitet.
 // Jedes Gericht bekommt eine eindeutige ID und Preise in Cent, damit ein
 // späterer Warenkorb über mehrere Stände hinweg darauf aufsetzen kann.
+import { L } from './sprache.js';
+
 export const TAGE = ['mo', 'di', 'mi', 'do', 'fr', 'sa', 'so'];
-export const TAGNAMEN = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
+export const tagname = (i) => L(['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'],
+  ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'])[i];
 
 export const slug = (text) => text.toLowerCase()
   .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
@@ -15,49 +18,84 @@ const cent = (eur) => Math.round(eur * 100);
 const ernaehrung = (text) => /vegan/i.test(text) ? 'vegan' : /vegetar|veggie|vegi\b/i.test(text) ? 'vegetarisch' : null;
 const NEBENBEI = /getränk|drink|dip|soße|sauce|extra|beilage|tee|kaffee|smoothie|saft|säfte|shake|limo|topping/i;
 
-function preise(g) {
-  if (g.varianten_eur) return Object.entries(g.varianten_eur).map(([name, eur]) => ({ name, cent: cent(eur) }));
-  return g.preis_eur == null ? [] : [{ name: null, cent: cent(g.preis_eur) }];
+// „variante“ bleibt deutsch, damit Merkzettel und geteilte Links in beiden Sprachen gelten.
+function preise(g, t) {
+  if (g.varianten_eur) return Object.entries(g.varianten_eur).map(([v, eur]) => ({ name: t(v), variante: v, cent: cent(eur) }));
+  return g.preis_eur == null ? [] : [{ name: null, variante: null, cent: cent(g.preis_eur) }];
 }
 
+// Alle übersetzbaren Texte eines Standes. Das Skript zum Verschlüsseln meldet damit fehlende Übersetzungen.
+const FELDER = ['kueche', 'beschreibung', 'adresse', 'oeffnungszeiten_hinweis', 'betreiber', 'status'];
+const KARTENFELDER = ['preisart', 'verlaesslichkeit', 'quelle', 'stand_der_preise'];
+const ohneText = (t) => !t || /^(https?:|\d{1,2}:\d{2})/.test(t);
+export function texte(roh) {
+  return [...new Set([
+    ...roh.staende.flatMap((s) => [
+      ...FELDER.map((f) => s[f]), ...KARTENFELDER.map((f) => s.speisekarte[f]), ...(s.unsicher ?? []),
+      ...(s.fotos ?? []).flatMap((f) => [f.quelle, f.rechte]), ...Object.values(s.oeffnungszeiten ?? {}),
+      ...s.speisekarte.kategorien.flatMap((k) => [k.kategorie, ...k.gerichte.flatMap((g) => [g.name, g.hinweis, ...Object.keys(g.varianten_eur ?? {})])]),
+    ]),
+    ...fotosVon(roh).map((f) => f.nachweis?.alt),
+  ])].filter((t) => !ohneText(t));
+}
+const fotosVon = (roh) => [...(roh.markt.eigene_fotos ?? []), ...roh.staende.flatMap((s) => [
+  ...(s.eigene_fotos ?? []), ...s.speisekarte.kategorien.flatMap((k) => k.gerichte.flatMap((g) => g.foto ?? []))])];
+
+// roh.en: { "<deutscher Text>": "<englischer Text>" }. Ohne Eintrag bleibt der deutsche Text stehen.
 export function baueModell(roh) {
+  const englisch = (text) => roh.en?.[text] ?? text;
+  const t = (text) => L(text, englisch(text));
+  const felder = (o, namen) => Object.fromEntries(namen.filter((f) => o[f]).map((f) => [f, t(o[f])]));
+  const foto = (f) => f?.nachweis ? { ...f, nachweis: { ...f.nachweis, alt: t(f.nachweis.alt), text: L(f.nachweis.text,
+    f.nachweis.text.replace(/^Symbolbild:/, 'Sample photo:').replace(/^Foto:/, 'Photo:').replace(/, verkleinert$/, ', resized')) } } : f ?? null;
   const staende = roh.staende.map((s) => {
     const vergeben = new Map();
     const kategorien = s.speisekarte.kategorien.map((k) => ({
-      name: k.kategorie,
+      name: t(k.kategorie),
       gerichte: k.gerichte.map((g) => {
         const basis = `${s.id}/${slug(k.kategorie)}/${slug(g.name)}`;
         const n = (vergeben.get(basis) ?? 0) + 1;
         vergeben.set(basis, n);
         return {
           id: n === 1 ? basis : `${basis}-${n}`,
-          name: g.name,
-          hinweis: g.hinweis ?? null,
-          preise: preise(g),
+          name: t(g.name),
+          // So steht das Gericht am Stand, hilfreich beim Bestellen.
+          original: t(g.name) === g.name ? null : g.name,
+          hinweis: t(g.hinweis) ?? null,
+          suchtext: falte(`${k.kategorie} ${g.name} ${g.hinweis ?? ''} ${englisch(k.kategorie)} ${englisch(g.name)} ${englisch(g.hinweis) ?? ''}`),
+          preise: preise(g, t),
           ab: Boolean(g.ab_preis),
           unsicher: Boolean(g.preis_unsicher),
-          foto: g.foto ?? null,
+          foto: foto(g.foto),
           ernaehrung: ernaehrung(`${k.kategorie} ${g.name} ${g.hinweis ?? ''}`),
           nebenbei: NEBENBEI.test(`${k.kategorie} ${/^extra /i.test(g.name) ? 'extras' : ''}`),
         };
       }),
     }));
+    const eigene = (s.eigene_fotos ?? []).map(foto);
     return {
       ...s,
-      anzeigename: s.kurzname ?? s.name,
+      ...felder(s, FELDER),
+      speisekarte: { ...s.speisekarte, ...felder(s.speisekarte, KARTENFELDER) },
+      unsicher: (s.unsicher ?? []).map(t),
+      fotos: (s.fotos ?? []).map((f) => ({ ...f, quelle: t(f.quelle), rechte: t(f.rechte) })),
+      suchtext: falte([s.name, englisch(s.name), s.kueche, s.beschreibung, englisch(s.kueche), englisch(s.beschreibung), ...(s.weitere_namen ?? [])].join(' ')),
+      // Nur beschreibende Namen haben eine Übersetzung, Eigennamen bleiben.
+      anzeigename: t(s.kurzname ?? s.name),
+      originalname: t(s.kurzname ?? s.name) === (s.kurzname ?? s.name) ? null : s.kurzname ?? s.name,
       kategorien,
       pause: /vorübergehend/.test(s.status),
       // Nur „sicher“ und „wahrscheinlich …“ zählen, nicht „unklar“ oder „wahrscheinlich nicht mehr …“.
       zuPruefen: !/^(sicher|wahrscheinlich(?! nicht))/.test(s.zugehoerigkeit_markt),
       vermutlichWeg: /nicht mehr/.test(s.zugehoerigkeit_markt),
-      bilder: s.eigene_fotos ?? [],
-      titelbild: s.eigene_fotos?.[0] ?? kategorien.flatMap((k) => k.gerichte).find((g) => g.foto)?.foto ?? null,
+      bilder: eigene,
+      titelbild: eigene[0] ?? kategorien.flatMap((k) => k.gerichte).find((g) => g.foto)?.foto ?? null,
     };
   });
   // Nummern laufen auf dem Lageplan von Nord nach Süd, ungeklärte Stände zuletzt.
   staende.sort((a, b) => a.zuPruefen - b.zuPruefen || b.koordinaten.lat - a.koordinaten.lat);
   staende.forEach((s, i) => { s.nummer = i + 1; });
-  return { markt: roh.markt, stand: roh.meta.abgerufen_am, staende };
+  return { markt: { ...roh.markt, eigene_fotos: (roh.markt.eigene_fotos ?? []).map(foto) }, stand: roh.meta.abgerufen_am, staende };
 }
 
 const minuten = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -82,26 +120,26 @@ const uhr = (m) => m === 1440 ? '24:00'
   : `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 export function oeffnung(stand, jetzt = berlinJetzt()) {
-  if (stand.pause) return { art: 'pause', text: 'macht Pause' };
-  if (!stand.oeffnungszeiten) return { art: 'unbekannt', text: 'Zeiten unbekannt' };
+  if (stand.pause) return { art: 'pause', text: L('macht Pause', 'taking a break') };
+  if (!stand.oeffnungszeiten) return { art: 'unbekannt', text: L('Zeiten unbekannt', 'hours unknown') };
   const am = (tag) => zeitraeume(stand.oeffnungszeiten[TAGE[(tag + 7) % 7]]);
   for (const [von, bis] of am(jetzt.tag)) {
-    if (jetzt.minute >= von && jetzt.minute < bis) return { art: 'offen', text: `bis ${uhr(bis)}` };
+    if (jetzt.minute >= von && jetzt.minute < bis) return { art: 'offen', text: `${L('bis', 'until')} ${uhr(bis)}` };
   }
   for (const [, bis] of am(jetzt.tag - 1)) {
-    if (jetzt.minute + 1440 < bis) return { art: 'offen', text: `bis ${uhr(bis)}` };
+    if (jetzt.minute + 1440 < bis) return { art: 'offen', text: `${L('bis', 'until')} ${uhr(bis)}` };
   }
   for (let d = 0; d <= 7; d++) {
     const naechster = am(jetzt.tag + d).find(([von]) => d > 0 || von > jetzt.minute);
     if (!naechster) continue;
-    const wann = d === 0 ? 'ab' : d === 1 ? 'morgen' : TAGNAMEN[(jetzt.tag + d) % 7].slice(0, 2);
+    const wann = d === 0 ? L('ab', 'from') : d === 1 ? L('morgen', 'tomorrow') : tagname((jetzt.tag + d) % 7).slice(0, L(2, 3));
     return { art: 'zu', text: `${wann} ${uhr(naechster[0])}` };
   }
-  return { art: 'unbekannt', text: 'Zeiten unbekannt' };
+  return { art: 'unbekannt', text: L('Zeiten unbekannt', 'hours unknown') };
 }
 
 // Merkzettel: { "<gericht-id>|<variante>": anzahl }. Preise sind Richtwerte aus der Recherche.
-export const zettelKey = (g, p) => `${g.id}|${p?.name ?? ''}`;
+export const zettelKey = (g, p) => `${g.id}|${p?.variante ?? ''}`;
 
 export function zettel(modell, eintraege) {
   const gruppen = modell.staende.map((stand) => {
@@ -135,15 +173,14 @@ export function entpacke(text) {
 
 const falte = (t) => slug(t ?? '').replace(/-/g, ' ');
 
-// Findet Stände über Name, Küche und Beschreibung sowie einzelne Gerichte.
+// Findet Stände über Name, Küche und Beschreibung sowie einzelne Gerichte, immer in beiden Sprachen.
 export function suche(staende, eingabe) {
   const worte = falte(eingabe).split(' ').filter(Boolean);
   if (!worte.length) return staende.map((stand) => ({ stand, gerichte: [] }));
   const passt = (text) => worte.every((w) => text.includes(w));
   return staende.flatMap((stand) => {
-    const gerichte = stand.kategorien.flatMap((k) => k.gerichte.filter(
-      (g) => passt(falte(`${k.name} ${g.name} ${g.hinweis ?? ''}`))));
-    const selbst = passt(falte([stand.name, stand.kueche, stand.beschreibung, ...(stand.weitere_namen ?? [])].join(' ')));
+    const gerichte = stand.kategorien.flatMap((k) => k.gerichte.filter((g) => passt(g.suchtext)));
+    const selbst = passt(stand.suchtext);
     return selbst || gerichte.length ? [{ stand, gerichte }] : [];
   });
 }
