@@ -1,4 +1,7 @@
 # Klartext-Daten und Fotos dürfen nie in dieses öffentliche Repository.
 /daten/
 /.env
+# Entstehen erst beim Veröffentlichen und enthalten persönliche Angaben.
+/site/impressum*.html
+/site/datenschutz*.html
 node_modules/

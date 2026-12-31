@@ -10,7 +10,8 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https://tile.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://*.google.com; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://*.gstatic.com; worker-src blob:; base-uri 'none'; form-action 'none'">
 <meta name="theme-color" content="#2b1512">
 <title>Ostbahnhof Streetfood</title>
-<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="logo/symbol.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="logo/symbol-180.png">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -19,7 +20,7 @@
   <main class="tor">
     <div id="torbild"></div>
     <div class="torkarte">
-      <h1>Ostbahnhof Streetfood</h1>
+      <h1><img class="logo" src="logo/hell.svg" alt="Ostbahnhof Streetfood" width="484" height="136"></h1>
       <p data-en="This site is not public yet.">Diese Seite ist noch nicht öffentlich.</p>
       <form id="tor">
         <label for="passwort" data-en="Password">Passwort</label>
@@ -32,6 +33,8 @@
     </div>
   </main>
 </div>
+<!-- Eingeblendet von scripts/recht.mjs, sobald es die Seiten gibt. -->
+<nav id="recht" hidden><a href="impressum.html" data-en="Legal notice">Impressum</a> <a href="datenschutz.html" data-en="Privacy policy">Datenschutz</a></nav>
 <div id="hinweis" role="status" hidden></div>
 <script type="module" src="app.js"></script>
 </body>
