@@ -172,14 +172,20 @@ begin
   return true;
 end $$;
 
--- Alle Mitteilungen dieses Kanals abschalten, bei Browser-Mitteilungen nur für dieses Gerät.
+-- Telegram für diese Bestellung abschalten, Browser-Mitteilungen für alle Bestellungen auf diesem Gerät. Die Zustelladresse kennt nur das Gerät selbst.
 create function public.streetfood_kaeufer_aus(p_code text, p_kanal text, p_ziel text default null) returns boolean
 language plpgsql security definer set search_path = '' as $$
 begin
-  delete from public.streetfood_kaeufer_wege w using public.streetfood_kaeufer k
-    where k.code = p_code and w.kaeufer = k.id and w.kanal = p_kanal and (p_kanal = 'telegram' or w.ziel = p_ziel);
+  if p_kanal = 'push' then delete from public.streetfood_kaeufer_wege where kanal = 'push' and ziel = p_ziel;
+  else delete from public.streetfood_kaeufer_wege w using public.streetfood_kaeufer k where k.code = p_code and w.kaeufer = k.id and w.kanal = p_kanal; end if;
   return true;
 end $$;
+
+-- Läuft auf diesem Gerät noch eine Anmeldung? Sonst räumt die Seite sie weg.
+create function public.streetfood_kaeufer_push_an(p_ziel text) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.streetfood_kaeufer_wege where kanal = 'push' and ziel = p_ziel)
+$$;
 
 -- Bei Testbestellungen zeigt der Stand-Zugang auch die Links der (erfundenen) Käufer, bei echten nie.
 create or replace function public.streetfood_kanaele_laden(p_code text) returns jsonb
@@ -290,9 +296,9 @@ declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in (
     'streetfood_weg_weg', 'streetfood_bestellen', 'streetfood_kaeufer_melden', 'streetfood_bestellung', 'streetfood_kaeufer_telegram',
-    'streetfood_kaeufer_push', 'streetfood_kaeufer_aus', 'streetfood_bot_push')
+    'streetfood_kaeufer_push', 'streetfood_kaeufer_aus', 'streetfood_kaeufer_push_an', 'streetfood_bot_push')
   loop execute format('revoke execute on function %s from public, anon, authenticated, service_role', f); end loop;
 end $$;
 grant execute on function public.streetfood_bestellung(text, text), public.streetfood_kaeufer_telegram(text),
-  public.streetfood_kaeufer_push(text, text, jsonb, text), public.streetfood_kaeufer_aus(text, text, text) to anon;
+  public.streetfood_kaeufer_push(text, text, jsonb, text), public.streetfood_kaeufer_aus(text, text, text), public.streetfood_kaeufer_push_an(text) to anon;
 grant execute on function public.streetfood_bot_push(text, jsonb) to service_role;

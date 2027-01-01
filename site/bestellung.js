@@ -14,6 +14,13 @@ export function baueBestellung(k) {
   const melde = (t) => { const m = ort()?.querySelector('.meldung'); if (m) m.textContent = t; };
   const aboHolen = async () => pushMoeglich ? await (await navigator.serviceWorker.getRegistration(ORT))?.pushManager.getSubscription() : null;
 
+  // Entfernt Zustelladresse und Hintergrundprogramm von diesem Gerät.
+  async function abmelden() {
+    await abo?.unsubscribe();
+    await (await navigator.serviceWorker.getRegistration(ORT))?.unregister();
+    abo = null;
+  }
+
   async function seite(c) {
     code = c; d = null; link = null;
     clearInterval(takt);
@@ -35,6 +42,7 @@ export function baueBestellung(k) {
     if (!ort() || gefragt !== code) return;
     if (!neu) {
       clearInterval(takt);
+      if (abo) rufe('kaeufer_push_an', { p_ziel: abo.endpoint }).then((an) => an === false && abmelden()).catch(() => {});
       ort().innerHTML = `<p>${L('Diese Bestellung gibt es nicht. Bestellungen werden nach zwei Tagen gelöscht.', 'This order does not exist. Orders are deleted after two days.')}</p>`;
       return;
     }
@@ -71,7 +79,7 @@ export function baueBestellung(k) {
     const kopf = `<h3>${L('Mitteilung auf diesem Gerät', 'Notification on this device')}</h3>`;
     if (!pushMoeglich) return `${kopf}<p class="klein">${L('Dieser Browser kann das nicht. Auf dem iPhone geht es nur, wenn du die Seite zum Home-Bildschirm hinzufügst und dort öffnest.', 'This browser cannot do that. On an iPhone it only works if you add the site to your home screen and open it there.')}</p>`;
     if (d.pushAn) return `${kopf}<p>${L('Eingeschaltet. Du kannst die Seite schließen.', 'Switched on. You can close this page.')}</p><p class="taten"><button type="button" class="textknopf" data-tun="kaeufer-push-aus">${L('Ausschalten', 'Switch off')}</button></p>`;
-    return `${kopf}<p class="klein">${L('Freiwillig: Dein Gerät meldet sich, auch wenn diese Seite geschlossen ist. Dafür speichern wir bis zu zwei Tage eine Zustelladresse deines Browsers. Die Nachricht läuft verschlüsselt über den Dienst des Browser-Herstellers, zum Beispiel Google, Apple oder Mozilla. Mit deinem Klick willigst du ein, ausschalten kannst du es jederzeit hier.', 'Optional: your device alerts you even when this page is closed. For this we store a delivery address of your browser for up to two days. The message travels encrypted through the browser maker’s service, for example Google, Apple or Mozilla. By clicking you consent, and you can switch it off here at any time.')}${datenschutz()}</p>
+    return `${kopf}<p class="klein">${L('Freiwillig: Dein Gerät meldet sich, auch wenn diese Seite geschlossen ist. Dafür richtet dein Browser ein kleines Hintergrundprogramm ein, und wir speichern bis zu zwei Tage seine Zustelladresse. Die Nachricht läuft verschlüsselt über den Dienst des Browser-Herstellers, zum Beispiel Google, Apple, Mozilla oder Microsoft. Er kann Daten wie die Zustelladresse und den Zeitpunkt in den USA verarbeiten. Dort können Behörden leichter darauf zugreifen und deine Rechte sind schwerer durchzusetzen. Mit deinem Klick willigst du in all das ein. Ausschalten kannst du es jederzeit hier.', 'Optional: your device alerts you even when this page is closed. For this, your browser sets up a small background program and we store its delivery address for up to two days. The message travels encrypted through the browser maker’s service, for example Google, Apple, Mozilla or Microsoft. It may process data such as the delivery address and the time in the USA. Public authorities there may access it more easily, and your rights are harder to enforce. By clicking you consent to all of this. You can switch it off here at any time.')}${datenschutz()}</p>
       <p><button type="button" class="knopf hell" data-tun="kaeufer-push">${L('Einwilligen und einschalten', 'Agree and switch on')}</button></p>`;
   }
 
@@ -105,7 +113,7 @@ export function baueBestellung(k) {
     'kaeufer-tg': () => tue(async () => { link = await rufe('kaeufer_telegram', { p_code: code }); if (!link) return L('Bitte in 15 Minuten noch einmal versuchen', 'Please try again in 15 minutes'); }),
     'kaeufer-tg-aus': () => tue(async () => { await rufe('kaeufer_aus', { p_code: code, p_kanal: 'telegram' }); return L('Telegram ist aus', 'Telegram is off'); }),
     'kaeufer-push': () => tue(einschalten),
-    'kaeufer-push-aus': () => tue(async () => { await rufe('kaeufer_aus', { p_code: code, p_kanal: 'push', p_ziel: abo.endpoint }); return L('Mitteilungen sind aus', 'Notifications are off'); }),
+    'kaeufer-push-aus': () => tue(async () => { await rufe('kaeufer_aus', { p_code: code, p_kanal: 'push', p_ziel: abo.endpoint }); await abmelden(); return L('Mitteilungen sind aus', 'Notifications are off'); }),
   };
   return { seite, aktionen };
 }

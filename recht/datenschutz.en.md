@@ -57,7 +57,7 @@ The website stores the following in your browser's local storage. Favourites, la
 
 If you switch on offline use on the page about the phone app, your browser also stores the page itself, the menus and photos you have viewed (service worker and cache storage). Switching it off or locking the page deletes this storage.
 
-Your browser deletes expired office rounds the next time you open the website. All other entries remain until you remove them on the website or delete the website data in your browser. Storage is strictly necessary to provide the function you asked for (§ 25(2) no. 2 TDDDG, the German Telecommunications Digital Services Data Protection Act).
+Your browser deletes expired office rounds the next time you open the website. All other entries remain until you remove them on the website or delete the website data in your browser. Storage is strictly necessary to provide the function you asked for (§ 25(2) no. 2 TDDDG, the German Telecommunications Digital Services Data Protection Act). For order status notifications, see section 7.
 
 ## 5. Maps
 
@@ -91,7 +91,7 @@ The round is deleted three days after it starts, at most one hour later. The per
 
 The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to provide the shared order list you asked for.
 
-## 7. Access for stalls
+## 7. Stall access and orders
 
 Stalls can sign in with an access code to change prices, the dish of the day, sold-out dishes, “closed today” and a short notice. We store the access code only as a check value (hash), together with the information entered and the time of the change. The information is publicly visible on the website.
 
@@ -124,7 +124,7 @@ Every order has a status page with the order number, first name or nickname, sta
 On request, we let you know when a stall accepts the order, the food is ready or there is a problem. The legal basis is your consent (Art. 6(1)(a) GDPR). You can withdraw it on the status page at any time for the future, and we delete the details after two days at the latest.
 
 - **Telegram:** We store your chat ID and the language and send you the order number, stall, pick-up time, status and the link to the status page. What is said about Telegram above, including transfers to other countries, also applies here. You can also withdraw by sending /stop in the chat.
-- **Browser notification:** For this, your browser sets up a small background program (service worker) and a delivery address with its maker's service, for example Google, Apple, Mozilla or Microsoft. This only happens with your consent (§ 25(1) TDDDG). We store the delivery address, the related keys and the language. The notification with order number, stall and status is encrypted, so the service cannot read its content. It does learn when we send something to your device, and may transfer data to the USA. You can remove the background program and the delivery address in your browser settings.
+- **Browser notification:** For this, your browser sets up a small background program (service worker) and a delivery address with its maker's service, for example Google, Apple, Mozilla or Microsoft. This only happens with your consent (§ 25(1) TDDDG). We store the delivery address, the related keys and the language. The notification with order number, stall and status is encrypted, so the service cannot read its content. It does learn when we send something to your device. The maker processes this data under its own responsibility, including in the USA. If it is not certified under the EU-U.S. Data Privacy Framework, your consent also covers this transfer (Art. 49(1)(a) GDPR). Public authorities there may access data more easily, and rights may be harder to enforce. ‘Switch off’ on the status page ends notifications for all orders on this device and removes the delivery address and the background program.
 
 ## 8. Links to other providers
 

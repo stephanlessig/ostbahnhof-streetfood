@@ -55,7 +55,7 @@ Die Website speichert folgende Angaben im lokalen Speicher deines Browsers (Loca
 
 Schaltest du auf der Seite „App fürs Handy“ die Nutzung ohne Netz ein, speichert dein Browser außerdem die Seite selbst, die Speisekarten und angesehene Fotos (Service Worker und Cache Storage). Ausschalten oder „Seite sperren“ löscht diesen Speicher.
 
-Abgelaufene Büro-Runden löscht dein Browser, sobald du die Website wieder öffnest. Alle anderen Einträge bleiben, bis du sie auf der Website entfernst oder die Websitedaten im Browser löschst. Die Speicherung ist unbedingt erforderlich, um die von dir gewünschte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG).
+Abgelaufene Büro-Runden löscht dein Browser, sobald du die Website wieder öffnest. Alle anderen Einträge bleiben, bis du sie auf der Website entfernst oder die Websitedaten im Browser löschst. Die Speicherung ist unbedingt erforderlich, um die von dir gewünschte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG). Für Mitteilungen zum Bestellstatus gilt Abschnitt 7.
 
 ## 5. Karten
 
@@ -89,7 +89,7 @@ Die Runde wird drei Tage nach dem Start gelöscht, spätestens eine Stunde danac
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, die von euch gewünschte gemeinsame Bestellliste bereitzustellen.
 
-## 7. Zugang für Stände
+## 7. Stand-Zugang und Bestellungen
 
 Stände können sich mit einem Zugangscode anmelden und Preise, Tagesgericht, ausverkaufte Gerichte, „heute geschlossen“ und einen Hinweis ändern. Wir speichern den Zugangscode nur als Prüfwert (Hash) sowie die Angaben mit dem Zeitpunkt der Änderung. Die Angaben sind öffentlich auf der Website sichtbar.
 
@@ -122,7 +122,7 @@ Zu jeder Bestellung gibt es eine Statusseite mit Bestellnummer, Vorname oder Kü
 Auf Wunsch melden wir uns, wenn ein Stand die Bestellung annimmt, das Essen fertig ist oder es ein Problem gibt. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit auf der Statusseite für die Zukunft widerrufen, spätestens nach zwei Tagen löschen wir die Angaben.
 
 - **Telegram:** Wir speichern deine Chat-Kennung und die Sprache und schicken dir Bestellnummer, Stand, Abholzeit, Status und den Link zur Statusseite. Was oben zu Telegram steht, auch zur Übermittlung in andere Länder, gilt auch hier. Widerrufen kannst du auch mit /stop im Chat.
-- **Mitteilung im Browser:** Dein Browser richtet dafür ein kleines Hintergrundprogramm (Service Worker) und eine Zustelladresse beim Dienst seines Herstellers ein, zum Beispiel Google, Apple, Mozilla oder Microsoft. Das geschieht nur mit deiner Einwilligung (§ 25 Abs. 1 TDDDG). Wir speichern die Zustelladresse, die zugehörigen Schlüssel und die Sprache. Die Mitteilung mit Bestellnummer, Stand und Status ist verschlüsselt, der Dienst kann ihren Inhalt nicht lesen. Er erfährt aber, wann wir etwas an dein Gerät schicken, und kann Daten in die USA übertragen. Das Hintergrundprogramm und die Zustelladresse kannst du in den Browser-Einstellungen entfernen.
+- **Mitteilung im Browser:** Dein Browser richtet dafür ein kleines Hintergrundprogramm (Service Worker) und eine Zustelladresse beim Dienst seines Herstellers ein, zum Beispiel Google, Apple, Mozilla oder Microsoft. Das geschieht nur mit deiner Einwilligung (§ 25 Abs. 1 TDDDG). Wir speichern die Zustelladresse, die zugehörigen Schlüssel und die Sprache. Die Mitteilung mit Bestellnummer, Stand und Status ist verschlüsselt, der Dienst kann ihren Inhalt nicht lesen. Er erfährt aber, wann wir etwas an dein Gerät schicken. Der Hersteller verarbeitet diese Daten in eigener Verantwortung, auch in den USA. Ist er nicht nach dem EU-US Data Privacy Framework zertifiziert, umfasst deine Einwilligung auch diese Übermittlung (Art. 49 Abs. 1 lit. a DSGVO). Behörden können dort leichter auf Daten zugreifen und Rechte lassen sich schwerer durchsetzen. „Ausschalten“ auf der Statusseite beendet die Mitteilungen für alle Bestellungen auf diesem Gerät und entfernt Zustelladresse und Hintergrundprogramm.
 
 ## 8. Links zu anderen Anbietern
 
