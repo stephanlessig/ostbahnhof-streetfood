@@ -8,7 +8,8 @@ import { schluesselAus, neuesSalt, verschluesseln } from '../site/krypto.js';
 import { slug, texte } from '../site/modell.js';
 
 const passwort = process.env.SEITEN_PASSWORT;
-if (!passwort || passwort.trim().length < 12) {
+// KURZES_PASSWORT=1 schaltet nur die Längenprüfung ab.
+if (!passwort?.trim() || (passwort.trim().length < 12 && process.env.KURZES_PASSWORT !== '1')) {
   console.error('SEITEN_PASSWORT fehlt oder ist kürzer als 12 Zeichen. Die verschlüsselte Datei ist öffentlich, kurze Passwörter lassen sich durchprobieren.');
   process.exit(1);
 }
