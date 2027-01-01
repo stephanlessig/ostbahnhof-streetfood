@@ -1,7 +1,9 @@
 // Telegram-Bot ohne Netz und Datenbank.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { createDecipheriv, hkdfSync } from 'node:crypto';
 import { baueBot, bestelltext, knoepfe, uebersicht, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
+import { ausB64, b64, neuesPaar, sendePush } from '../supabase/functions/streetfood-bot/push.js';
 
 const id = 'a'.repeat(32);
 const auftrag = { id, stand: 'a', abholung: '12:15', test: false, status: 'offen', positionen: [
@@ -66,4 +68,27 @@ test('Knöpfe folgen dem Bearbeitungsstand, Übersicht zählt nur Offenes', asyn
   const { log, webhook } = aufbau({ rpc: { bot_status: true, bot_holen: [] } });
   await webhook({ callback_query: { id: 'q', from: {}, data: `h:${id}:27`, message: { chat: { id: 7 } } } });
   assert.deepEqual(log[0], ['bot_status', { p_chat: 7, p_auftrag: id, p_nummer: 27, p_tat: 'abgeholt' }]);
+});
+
+test('Browser-Mitteilung: nur der Empfänger kann sie lesen, abgelaufene Adressen fallen weg', async () => {
+  const { subtle } = crypto;
+  const text = (s) => new TextEncoder().encode(s);
+  const empf = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const oeffentlich = new Uint8Array(await subtle.exportKey('raw', empf.publicKey));
+  const auth = crypto.getRandomValues(new Uint8Array(16));
+  const paar = await neuesPaar();
+  let anfrage;
+  const sende = (status) => sendePush('https://fcm.googleapis.com/x', { p256dh: b64(oeffentlich), auth: b64(auth) }, 'Nr. 41 ist fertig', paar, async (url, o) => { anfrage = o; return new Response(null, { status }); });
+  assert.deepEqual([await sende(410), await sende(503), await sende(201)], ['weg', null, 'ok']);
+  const [, kopf, daten, unterschrift, k] = /^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/.exec(anfrage.headers.Authorization);
+  const pruef = await subtle.importKey('raw', ausB64(k), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  assert.ok(await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pruef, ausB64(unterschrift), text(`${kopf}.${daten}`)));
+  // Gegenseite nach RFC 8291 mit node:crypto nachgebaut.
+  const b = anfrage.body, salt = b.slice(0, 16), absender = b.slice(21, 86);
+  const geheim = new Uint8Array(await subtle.deriveBits({ name: 'ECDH', public: await subtle.importKey('raw', absender, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, empf.privateKey, 256));
+  const ikm = hkdfSync('sha256', geheim, auth, Buffer.concat([text('WebPush: info\0'), oeffentlich, absender]), 32);
+  const cek = hkdfSync('sha256', ikm, salt, text('Content-Encoding: aes128gcm\0'), 16), iv = hkdfSync('sha256', ikm, salt, text('Content-Encoding: nonce\0'), 12);
+  const d = createDecipheriv('aes-128-gcm', Buffer.from(cek), Buffer.from(iv));
+  d.setAuthTag(b.slice(-16));
+  assert.equal(Buffer.concat([d.update(b.slice(86, -16)), d.final()]).toString(), 'Nr. 41 ist fertig\x02');
 });

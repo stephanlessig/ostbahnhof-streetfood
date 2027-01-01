@@ -4,6 +4,7 @@ import { demo, demoEnglisch, DEMO_ID } from './demo.js';
 import { baueRunden } from './runden.js';
 import { rufe } from './server.js';
 import { baueZugang } from './zugang.js';
+import { baueBestellung } from './bestellung.js';
 import { datum, euro, flaggen, L, setzeSprache, sprache } from './sprache.js';
 import { farbe, szene, zeichnung } from './bilder.js';
 import { googleMoeglich, markiere, vergissKarte, zeigeKarte } from './karte.js';
@@ -91,7 +92,7 @@ async function holeLive() {
   merkeLive();
   baue();
   // Nur Seiten neu zeichnen, auf denen dabei nichts Eingegebenes und keine Karte verloren geht.
-  if (!/^#\/(karte|zugang|runde|heute)/.test(location.hash) && !document.activeElement?.matches('input')) { const y = scrollY; zeige(); scrollTo(0, y); }
+  if (!/^#\/(karte|zugang|runde|heute|bestellung)/.test(location.hash) && !document.activeElement?.matches('input')) { const y = scrollY; zeige(); scrollTo(0, y); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) holeLive(); });
 
@@ -633,6 +634,7 @@ const bausteine = {
 };
 const runden = baueRunden(bausteine);
 const zugang = baueZugang(bausteine);
+const bestellung = baueBestellung(bausteine);
 
 /* App auf dem Startbildschirm */
 
@@ -697,7 +699,7 @@ async function installiere() {
 }
 
 const AKTIONEN = {
-  ...runden.aktionen, ...zugang.aktionen,
+  ...runden.aktionen, ...zugang.aktionen, ...bestellung.aktionen,
   app: installiere,
   'heute-nochmal': () => heuteErgebnis(),
   async sperren() {
@@ -764,6 +766,7 @@ function zeige() {
   else if (seite === 'runde') { runden.seite(arg); titel = L('Büro-Runde', 'Office round'); }
   else if (seite === 'app') { appSeite(); titel = L('App fürs Handy', 'Phone app'); }
   else if (seite === 'zugang') { zugang.seite(arg); titel = L('Stand-Zugang', 'Stall login'); }
+  else if (seite === 'bestellung') { bestellung.seite(arg); titel = L('Deine Bestellung', 'Your order'); }
   else if (seite === 'bilder') { bilderSeite(); titel = L('Bildnachweise', 'Photo credits'); }
   else if (seite === 'karte') { if (arg) kartenStand = modell.staende.find((s) => s.id === arg)?.id ?? null; kartenSeite(); titel = L('Karte', 'Map'); }
   else uebersicht();

@@ -103,7 +103,7 @@ Anyone using a stall login or the demo stall can choose to connect it to our Tel
 
 We send orders with number, first name or nickname, dishes, quantities, prices and pick-up time to the chat. We store the order, the stall's answer, its progress (ready, picked up or no-show), the times and the ID of the message sent. If a stall does not answer or reports a problem, we also receive a message via Telegram. At present there are only test orders with made-up names and details.
 
-Telegram processes account data and messages under its own responsibility. Telegram states that it stores data of users from the European Economic Area in the Netherlands and may share it with companies of its group in the British Virgin Islands and Dubai. Messages with bots are not end-to-end encrypted. See the [Telegram privacy policy](https://telegram.org/privacy/eu) for details.
+Telegram Messenger Inc. processes account data and messages under its own responsibility. Its representative in the EU is the European Data Protection Office (EDPO), Avenue Huart Hamoir 71, 1030 Brussels, Belgium. Telegram states that it stores data of users who signed up from the European Economic Area in the Netherlands and may share it with companies of its group in the British Virgin Islands and Dubai. Telegram states that it uses standard contractual clauses for this. Messages with bots are not end-to-end encrypted. See the [Telegram privacy policy](https://telegram.org/privacy) for details.
 
 The legal basis is the consent of the person connecting the bot (Art. 6(1)(a) GDPR). Where data is transferred to countries without an adequacy decision, the consent also covers this transfer (Art. 49(1)(a) GDPR). These countries may have no independent data protection authority, public authorities may access data more easily, and rights may be harder to enforce.
 
@@ -116,6 +116,15 @@ On request, we send a stall a copy of every order by email. The email contains t
 Emails are sent by Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) as our processor (Art. 28 GDPR). Resend processes data mainly in the USA and states that it is certified under the EU-U.S. Data Privacy Framework. The European Commission's standard contractual clauses also apply. See the [Resend privacy policy](https://resend.com/legal/privacy-policy) for details.
 
 The legal basis is consent (Art. 6(1)(a) GDPR). It can be withdrawn at any time for the future. “Delete address” in the stall login removes the address from our database immediately.
+
+### Order status for customers
+
+Every order has a status page with the order number, first name or nickname, stalls, dishes, prices, pick-up time and progress. We store this information in our database at Supabase (section 3) and delete it after two days. **Anyone who has the link to the status page can see this information.** At present there are only test orders with made-up details. The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to show the status you asked for.
+
+On request, we let you know when a stall accepts the order, the food is ready or there is a problem. The legal basis is your consent (Art. 6(1)(a) GDPR). You can withdraw it on the status page at any time for the future, and we delete the details after two days at the latest.
+
+- **Telegram:** We store your chat ID and the language and send you the order number, stall, pick-up time, status and the link to the status page. What is said about Telegram above, including transfers to other countries, also applies here. You can also withdraw by sending /stop in the chat.
+- **Browser notification:** For this, your browser sets up a small background program (service worker) and a delivery address with its maker's service, for example Google, Apple, Mozilla or Microsoft. This only happens with your consent (§ 25(1) TDDDG). We store the delivery address, the related keys and the language. The notification with order number, stall and status is encrypted, so the service cannot read its content. It does learn when we send something to your device, and may transfer data to the USA. You can remove the background program and the delivery address in your browser settings.
 
 ## 8. Links to other providers
 

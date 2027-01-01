@@ -1,4 +1,6 @@
 // Telegram-Bot und E-Mail-Kopie für die Stände. Netz und Datenbank kommen von außen, damit sich alles testen lässt.
+import { neuesPaar, sendePush } from './push.js';
+
 const SEITE = 'https://ostbahnhofstreetfood.de/#/zugang';
 const T = {
   de: {
@@ -8,12 +10,18 @@ const T = {
     stand: { fertig: '🍽 fertig', abgeholt: '✅ abgeholt', nicht_da: '❌ nicht erschienen' }, kurz: { offen: 'noch nicht angenommen', problem: '⚠️ Problem gemeldet' },
     fortschritt: (n, von) => `angenommen, ${n} von ${von} fertig`,
     knopf: { alle: 'Alle fertig zubereitet', fertig: 'fertig', abgeholt: 'abgeholt', nicht_da: 'nicht erschienen', zurueck: '↩ Letzten Schritt zurück' },
-    okStand: 'Gespeichert', nummer: 'Nr.', lang: 'Die Aufteilung nach Nummern steht im Stand-Zugang:',
+    okStand: 'Gespeichert',
+    kaeufer: {
+      angenommen: (x) => `${x.stand} hat deine Bestellung angenommen. Abholung um ${x.abholung} Uhr.`,
+      fertig: (x) => `Dein Essen bei ${x.stand} ist fertig. Nenne dort deine Nummer.`,
+      problem: (x) => `Bei ${x.stand} gibt es ein Problem mit deiner Bestellung. Bitte frag am Stand nach.`,
+      verbunden: 'Verbunden. Du bekommst hier Bescheid, wenn ein Stand annimmt, dein Essen fertig ist oder es ein Problem gibt. Mit /stop schaltest du das aus.',
+    }, nummer: 'Nr.', lang: 'Die Aufteilung nach Nummern steht im Stand-Zugang:',
     angenommen: (z) => `✅ Angenommen um ${z} Uhr`, problem: (z) => `⚠️ Problem gemeldet um ${z} Uhr`, ja: '✅ Annehmen', nein: '⚠️ Problem',
     verbunden: 'Verbunden. Neue Bestellungen kommen ab jetzt hier an. Tippe dann auf „Annehmen“. /heute zeigt alle Bestellungen des Tages. Mit /stop trennst du die Verbindung.',
     leitung: 'Verbunden. Du bekommst hier eine Warnung, wenn ein Stand nicht antwortet oder ein Problem meldet. Mit /stop trennst du die Verbindung.',
     abgelaufen: 'Dieser Link ist abgelaufen oder schon benutzt. Öffne im Stand-Zugang einen neuen:', voll: 'Mit diesem Stand sind schon zehn Chats verbunden. Trenne sie zuerst im Stand-Zugang.',
-    getrennt: 'Getrennt. Hier kommen keine Bestellungen mehr an.', hilfe: 'Dieser Bot meldet Ständen am Ostbahnhof neue Bestellungen. Zum Verbinden öffne den Stand-Zugang:',
+    getrennt: 'Getrennt. Hier kommen keine Nachrichten mehr an.', hilfe: 'Dieser Bot meldet Ständen am Ostbahnhof neue Bestellungen. Zum Verbinden öffne den Stand-Zugang:',
     weg: 'Diese Bestellung gibt es nicht mehr.', okJa: 'Angenommen', okNein: 'Problem gemeldet',
   },
   en: {
@@ -23,12 +31,18 @@ const T = {
     stand: { fertig: '🍽 ready', abgeholt: '✅ picked up', nicht_da: '❌ no-show' }, kurz: { offen: 'not accepted yet', problem: '⚠️ problem reported' },
     fortschritt: (n, von) => `accepted, ${n} of ${von} ready`,
     knopf: { alle: 'All ready', fertig: 'ready', abgeholt: 'picked up', nicht_da: 'no-show', zurueck: '↩ Undo last step' },
-    okStand: 'Saved', nummer: 'No.', lang: 'The split by number is in the stall login:',
+    okStand: 'Saved',
+    kaeufer: {
+      angenommen: (x) => `${x.stand} has accepted your order. Pick-up at ${x.abholung}.`,
+      fertig: (x) => `Your food at ${x.stand} is ready. Give your number there.`,
+      problem: (x) => `There is a problem with your order at ${x.stand}. Please ask at the stall.`,
+      verbunden: 'Connected. You will hear from us here when a stall accepts, your food is ready or there is a problem. Send /stop to switch this off.',
+    }, nummer: 'No.', lang: 'The split by number is in the stall login:',
     angenommen: (z) => `✅ Accepted at ${z}`, problem: (z) => `⚠️ Problem reported at ${z}`, ja: '✅ Accept', nein: '⚠️ Problem',
     verbunden: 'Connected. New orders will arrive here from now on. Then tap “Accept”. /heute shows all orders of the day. Send /stop to disconnect.',
     leitung: 'Connected. You will get a warning here when a stall does not answer or reports a problem. Send /stop to disconnect.',
     abgelaufen: 'This link has expired or was already used. Open a new one in the stall login:', voll: 'Ten chats are already connected to this stall. Disconnect them in the stall login first.',
-    getrennt: 'Disconnected. No more orders will arrive here.', hilfe: 'This bot tells stalls at Ostbahnhof about new orders. To connect, open the stall login:',
+    getrennt: 'Disconnected. No more messages will arrive here.', hilfe: 'This bot tells stalls at Ostbahnhof about new orders. To connect, open the stall login:',
     weg: 'This order no longer exists.', okJa: 'Accepted', okNein: 'Problem reported',
   },
 };
@@ -119,6 +133,18 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
   // Ergebnis: [ok | weg | nie | null, Nachrichten-ID]. null = später noch einmal.
   async function sende(x) {
     const a = x.auftrag;
+    if (x.art === 'kaeufer') {
+      const i = JSON.parse(x.inhalt);
+      const t = T[i.sprache].kaeufer[i.was](i);
+      const nr = `${i.test ? 'TEST, ' : ''}${T[i.sprache].nummer} ${i.nummer}`;
+      if (x.kanal === 'push') {
+        const paar = await rpc('bot_push', {});
+        return [paar ? await sendePush(x.ziel, i.schluessel, JSON.stringify({ titel: nr, text: t, code: i.code, tag: `${i.code}-${i.stand}` }), paar, hole) : 'nie'];
+      }
+      if (!token) return [null];
+      const r = await schreibe(x.ziel, `${nr}: ${t}\n\nhttps://ostbahnhofstreetfood.de/#/bestellung/${i.code}`);
+      return [r.ok ? 'ok' : r.error_code === 403 ? 'weg' : r.error_code === 400 ? 'nie' : null];
+    }
     if (x.kanal === 'mail') {
       if (!mailKey) return [null];
       if (x.art === 'mailcode') {
@@ -188,7 +214,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     const [, befehl, rest] = /^\/(\w+)(?:@\w+)?(?:\s+(\S+))?/.exec(m.text) ?? [];
     if (befehl === 'start' && rest) {
       const stand = await rpc('bot_verbinden', { p_start: rest, p_chat: m.chat.id, p_sprache: t === T.en ? 'en' : 'de' });
-      await schreibe(m.chat.id, stand === null ? `${t.abgelaufen} ${SEITE}` : stand === 'voll' ? t.voll : `${stand === '_leitung' ? t.leitung : t.verbunden}\n\n${t.datenschutz}`);
+      await schreibe(m.chat.id, stand === null ? `${t.abgelaufen} ${SEITE}` : stand === 'voll' ? t.voll : `${stand === '_leitung' ? t.leitung : stand === '_kaeufer' ? t.kaeufer.verbunden : t.verbunden}\n\n${t.datenschutz}`);
     } else if (befehl === 'heute' || befehl === 'today') {
       const s = t === T.en ? 'en' : 'de';
       const alle = await rpc('bot_heute', { p_chat: m.chat.id });
@@ -214,6 +240,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
       await telegram('setMyShortDescription', { short_description: kurz, language_code: sprache });
       await telegram('setMyDescription', { description: lang, language_code: sprache });
     }
+    if (!await rpc('bot_push', {})) { const p = await neuesPaar(); await rpc('bot_push', { p_oeffentlich: p.oeffentlich, p_geheim: p.geheim }); }
     if (w.ok) await rpc('bot_eingerichtet', { p_name: ich.result.username, p_mail: Boolean(mailKey) });
     return { bot: ich.result.username, webhook: w.ok, mail: Boolean(mailKey) };
   }

@@ -43,6 +43,7 @@ export function baueKanaele({ app, esc, datenschutz }) {
   const preis = (gerichte) => { const c = summe(gerichte); return c === null ? '' : euro(c); };
 
   const position = (a, p) => `<li><p><b>${L('Nr.', 'No.')} ${esc(p.nummer)}${p.name ? `, ${esc(p.name)}` : ''}</b> ${{ fertig: L('fertig', 'ready'), abgeholt: L('abgeholt', 'picked up'), nicht_da: L('nicht erschienen', 'no-show') }[p.status] ?? ''}</p>
+    ${a.links?.[p.kaeufer] ? `<p><a href="#/bestellung/${esc(a.links[p.kaeufer])}" target="_blank">${L('So sieht es der Käufer', 'What the customer sees')}</a></p>` : ''}
     <p class="klein">${p.gerichte.map((g) => `${esc(g.anzahl)} × ${esc(g.name)} ${preis([g])}`).join('<br>')}${p.gerichte.length > 1 && preis(p.gerichte) ? `<br>${L('Zusammen', 'Total')} ${preis(p.gerichte)}` : ''}</p>
     ${a.status === 'angenommen' && (!p.status || p.status === 'fertig') ? `<p class="taten">${p.status ? knopf(a, 'abgeholt', L('Abgeholt', 'Picked up'), p.nummer) + knopf(a, 'nicht_da', L('Nicht erschienen', 'No-show'), p.nummer) : knopf(a, 'fertig', L('Fertig zubereitet', 'Ready'), p.nummer)}</p>` : ''}</li>`;
 
