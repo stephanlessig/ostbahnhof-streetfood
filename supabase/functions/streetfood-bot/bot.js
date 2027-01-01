@@ -140,6 +140,13 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     if (!ich.ok) return { bot: null, fehler: 'Telegram lehnt den Token ab' };
     const w = await telegram('setWebhook', { url, secret_token: await webhookGeheimnis(token), allowed_updates: ['message', 'callback_query', 'my_chat_member'] });
     await telegram('setMyCommands', { commands: [{ command: 'stop', description: 'Verbindung trennen / disconnect' }] });
+    for (const [sprache, kurz, lang] of [
+      ['', 'Bestellungen für die Stände am Ostbahnhof', 'Dieser Bot meldet Ständen am Ostbahnhof neue Bestellungen. Zum Verbinden im Stand-Zugang auf „Einwilligen und verbinden“ tippen: ' + SEITE],
+      ['en', 'Orders for the stalls at Ostbahnhof', 'This bot tells stalls at Ostbahnhof about new orders. To connect, tap “Agree and connect” in the stall login: ' + SEITE],
+    ]) {
+      await telegram('setMyShortDescription', { short_description: kurz, language_code: sprache });
+      await telegram('setMyDescription', { description: lang, language_code: sprache });
+    }
     if (w.ok) await rpc('bot_eingerichtet', { p_name: ich.result.username, p_mail: Boolean(mailKey) });
     return { bot: ich.result.username, webhook: w.ok, mail: Boolean(mailKey) };
   }
