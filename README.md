@@ -42,7 +42,7 @@ Die Flaggen oben rechts schalten die Sprache um. Beim ersten Besuch entscheidet 
 
 ## Impressum und Datenschutz
 
-Die Texte stehen mit Platzhaltern in `recht/`. Name, Anschrift und Kontakt kommen beim Veröffentlichen aus dem Actions-Secret `RECHT_ANGABEN` (Format in `scripts/recht.mjs`). Solange es fehlt, erscheint die Seite ohne diese Texte und ohne Links darauf. Neue Dienste oder gespeicherte Daten gehören auch in die Datenschutzerklärung.
+Die Texte stehen mit Platzhaltern in `recht/`. Name, Anschrift und Kontakt kommen beim Veröffentlichen aus dem Actions-Secret `RECHT_ANGABEN` (Format in `scripts/recht.mjs`). Solange es fehlt, erscheint die Seite ohne diese Texte und ohne Links darauf. Neue Dienste oder gespeicherte Daten gehören auch in die Datenschutzerklärung, auf Deutsch und Englisch und mit neuem Datum. `npm test` schlägt fehl, wenn die Seite etwas im Browser speichert oder einen Dienst einbindet, den die Datenschutzerklärung nicht nennt.
 
 ## Aufbau
 
