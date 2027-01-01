@@ -97,7 +97,7 @@ delete from streetfood_betrieb where stand = '<stand-id>';
 
 ## Bestellungen an die Stände: Telegram und E-Mail
 
-Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Ein Bestellsystem gibt es noch nicht, bis dahin verschickt der Testknopf erfundene Bestellungen. `supabase/bestellwege.sql` enthält Auswahl, Warteschlange und Regeln, `supabase/functions/streetfood-bot/` den Versand und die Antworten.
+Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Echte Bestellungen gibt es noch nicht, nur den Testknopf und die Testversion des Bestellformulars. `supabase/bestellwege.sql` enthält Auswahl, Warteschlange und Regeln, `supabase/functions/streetfood-bot/` den Versand und die Antworten.
 
 - Der Stand öffnet einen Einmal-Link (15 Minuten gültig) und tippt in Telegram auf „Starten“. Gespeichert wird nur die Chat-Kennung.
 - Antwortet niemand, folgt nach 5 Minuten eine Erinnerung und nach weiteren 5 eine Warnung an alle Chats von `_leitung`.
