@@ -92,7 +92,7 @@ export function umsatz(auftraege, s, geld, jetzt = Date.now()) {
 export function kaeuferStatus(d, s) {
   const t = MENUE[s];
   return [`${d.test ? 'TEST, ' : ''}${s === 'en' ? 'No.' : 'Nr.'} ${d.nummer}`,
-    ...d.teile.map((x) => `${x.stand_name ?? x.stand}: ${t.stufe[x.status === 'problem' ? 'problem' : x.stufe ?? x.status]}. ${t.abholung(x.abholung)}`),
+    ...d.teile.map((x) => `${x.stand_name ?? x.stand}: ${t.stufe[x.status === 'problem' ? 'problem' : x.stufe ?? x.status]}${x.problem ? ` (${x.problem})` : ''}. ${t.abholung(x.abholung)}`),
     `https://ostbahnhofstreetfood.de/#/bestellung/${d.code}`].join('\n');
 }
 export const spaeterKnoepfe = (d, s) => ({ inline_keyboard: [[5, 10].map((n) => ({ text: MENUE[s].spaeterKnopf(n), callback_data: `s:${n}:${d.id}` }))] });

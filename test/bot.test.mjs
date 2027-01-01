@@ -139,3 +139,35 @@ test('Umsatz zählt nur heute, ohne Nichterschienene und Probleme', () => {
     { status: 'offen', abholung_um: '2026-07-06T10:00:00Z', positionen: [p(1600)] }], 'de', (c) => `${c}`, Date.parse('2026-07-05T20:00:00Z'));
   assert.match(text, /Zusammen: 2, 600\n1 abgeholt, 200\n1 noch nicht abgeholt, 400\n1 nicht erschienen, nicht mitgezählt, 800\n1 mit Problem gemeldet, nicht mitgezählt, 1600/);
 });
+
+test('Problem melden: erst Text, dann Empfänger mit Anzahl, Links werden abgelehnt', async () => {
+  const id = 'b'.repeat(32);
+  const auftrag = { id, status: 'offen', abholung: '12:15', positionen: [{ nummer: 1, gerichte: [{ name: 'A', anzahl: 1, cent: 100 }] }] };
+  const rufe = [], raus = [];
+  const bot = baueBot({
+    token: 'T', url: 'u',
+    rpc: async (n, d) => {
+      rufe.push([n, d.p_tat, d.p_wert]);
+      return n === 'bot_problem' ? (/http/.test(d.p_wert) ? { verboten: true } : { auftrag, text: d.p_wert ?? null, kaeufer: 4, erreicht: 2 }) : n === 'bot_rolle' ? { staende: ['a'], sprache: 'de' } : [];
+    },
+    hole: async (u, o) => { raus.push(JSON.parse(o.body)); return Response.json({ ok: true, result: { message_id: 1 } }); },
+  });
+  const sende = async (d) => bot.anfrage(new Request('https://f', { method: 'POST', body: JSON.stringify(d), headers: { 'x-telegram-bot-api-secret-token': await webhookGeheimnis('T') } }));
+  const tipp = (data) => sende({ callback_query: { id: 'q', from: {}, data, message: { message_id: 1, chat: { id: 9, type: 'private' } } } });
+  const sag = (text) => sende({ message: { text, chat: { id: 9, type: 'private' } } });
+  await tipp(`p:${id}`);
+  assert.match(raus.at(-1).text, /Was ist los\?/);
+  await sag('Siehe http://x.de');
+  assert.match(raus.at(-1).text, /Links/);
+  await sag('Grill kaputt');
+  assert.deepEqual(raus.at(-1).reply_markup.inline_keyboard.flat().map((k) => k.text), ['An 4 Besteller', 'An Website-Betreiber', 'An beide', 'Abbrechen']);
+  assert.ok(raus.at(-1).reply_markup.inline_keyboard.flat().every((k) => k.callback_data.length <= 64));
+  await tipp(`q:b:${id}`);
+  assert.ok(rufe.some(([n, t, w]) => n === 'bot_problem' && t === 'senden' && w === 'beide'));
+  assert.ok(!rufe.some(([n]) => n === 'bot_antwort'));
+});
+
+test('Beim Trennen des Chats wird auch eine angefangene Problemmeldung gelöscht', async () => {
+  const { readFile } = await import('node:fs/promises');
+  assert.match(await readFile('supabase/problemtext.sql', 'utf8'), /function public\.streetfood_chat_weg[\s\S]*?delete from public\.streetfood_meldungen m[\s\S]*?end \$\$;/);
+});

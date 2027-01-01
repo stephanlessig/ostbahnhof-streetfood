@@ -1,4 +1,5 @@
 // Telegram-Bot und E-Mail-Kopie für die Stände. Netz und Datenbank kommen von außen, damit sich alles testen lässt.
+import { meldungFragen, problemZeile, PROBLEM } from './problem.js';
 import { befehle, hilfe, kaeuferStatus, MENUE, MENUE_ZU_TAT, spaeterKnoepfe, spaeterText, standMenue, standTitel, umsatz, welcher } from './menue.js';
 import { neuesPaar, sendePush } from './push.js';
 
@@ -15,7 +16,7 @@ const T = {
     kaeufer: {
       angenommen: (x) => `${x.stand} hat deine Bestellung angenommen. Abholung um ${x.abholung} Uhr.`,
       fertig: (x) => `Dein Essen bei ${x.stand} ist fertig. Nenne dort deine Nummer.`,
-      problem: (x) => `Bei ${x.stand} gibt es ein Problem mit deiner Bestellung. Bitte frag am Stand nach.`,
+      problem: (x) => `Bei ${x.stand} gibt es ein Problem mit deiner Bestellung${x.text ? `: „${x.text}“` : '.'} Bitte frag am Stand nach.`,
       verbunden: 'Verbunden. Du bekommst hier Bescheid, wenn ein Stand annimmt, dein Essen fertig ist oder es ein Problem gibt. Mit /stop schaltest du das aus.',
     }, nummer: 'Nr.', lang: 'Die Aufteilung nach Nummern steht im Stand-Zugang:',
     angenommen: (z) => `✅ Angenommen um ${z} Uhr`, problem: (z) => `⚠️ Problem gemeldet um ${z} Uhr`, ja: '✅ Annehmen', nein: '⚠️ Problem',
@@ -36,7 +37,7 @@ const T = {
     kaeufer: {
       angenommen: (x) => `${x.stand} has accepted your order. Pick-up at ${x.abholung}.`,
       fertig: (x) => `Your food at ${x.stand} is ready. Give your number there.`,
-      problem: (x) => `There is a problem with your order at ${x.stand}. Please ask at the stall.`,
+      problem: (x) => `There is a problem with your order at ${x.stand}${x.text ? `: “${x.text}”` : '.'} Please ask at the stall.`,
       verbunden: 'Connected. You will hear from us here when a stall accepts, your food is ready or there is a problem. Send /stop to switch this off.',
     }, nummer: 'No.', lang: 'The split by number is in the stall login:',
     angenommen: (z) => `✅ Accepted at ${z}`, problem: (z) => `⚠️ Problem reported at ${z}`, ja: '✅ Accept', nein: '⚠️ Problem',
@@ -76,7 +77,7 @@ export function bestelltext(a, s = 'de', art = 'neu') {
       cent !== null && `${t.zusammen}: ${geld(cent, s)}`].filter(Boolean).join('\n');
   }).join('\n\n');
   // Nach der Antwort werden beide Nachrichten gleich, diese Zeile hält fest, dass erinnert wurde.
-  const ende = a.status === 'offen' ? '' : `\n\n${a.erinnert ? `${t.erinnert(uhr(a.erinnert))}\n` : ''}${t[a.status](uhr(a.beantwortet))}`;
+  const ende = a.status === 'offen' ? '' : `\n\n${a.erinnert ? `${t.erinnert(uhr(a.erinnert))}\n` : ''}${t[a.status](uhr(a.beantwortet))}${problemZeile(a, s)}`;
   const text = `${kopf}\n\n${gesamt}${einzeln}${ende}`;
   // Telegram nimmt höchstens 4096 Zeichen.
   return text.length <= 4000 ? text : `${`${kopf}\n\n${gesamt}`.trim().slice(0, 3700)}\n\n${t.lang} ${SEITE}${ende}`;
@@ -195,7 +196,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
       r = await schreibe(x.ziel, `${a.test ? 'TEST: ' : ''}${text}`);
     } else if (x.art === 'warnung' || x.art === 'problem') {
       const was = s === 'en' ? (x.art === 'warnung' ? 'has not answered for 10 minutes' : 'reports a problem') : (x.art === 'warnung' ? 'antwortet seit 10 Minuten nicht' : 'meldet ein Problem');
-      r = await schreibe(x.ziel, `⚠️ ${a.test ? 'TEST: ' : ''}${s === 'en' ? 'Stall' : 'Stand'} „${a.stand_name ?? standTitel(a.stand)}“ ${was}.\n${titel(a, s)}`);
+      r = await schreibe(x.ziel, `⚠️ ${a.test ? 'TEST: ' : ''}${s === 'en' ? 'Stall' : 'Stand'} „${a.stand_name ?? standTitel(a.stand)}“ ${was}.\n${titel(a, s)}${x.art === 'problem' && a.problem_text ? `\n\n${s === 'en' ? `“${a.problem_text}”` : `„${a.problem_text}“`}` : ''}`);
     } else {
       r = await schreibe(x.ziel, bestelltext(a, s, x.art), { reply_markup: knoepfe(a, s) });
     }
@@ -248,6 +249,31 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     return true;
   }
 
+  // Problem melden: erst der Text, dann die Empfänger. Erst mit dem Absenden ändert sich die Bestellung.
+  async function problemKnopf(q, chat, id, tat, s) {
+    const t = PROBLEM[s];
+    const antworte = (text) => telegram('answerCallbackQuery', { callback_query_id: q.id, ...(text ? { text } : {}) });
+    const ersetze = (text, extra) => telegram('editMessageText', { chat_id: chat, message_id: q.message.message_id, text, ...extra });
+    if (tat === 'p') {
+      const r = await rpc('bot_problem', { p_chat: chat, p_tat: 'start', p_auftrag: id });
+      await antworte(r ? '' : T[s].weg);
+      if (r) await schreibe(chat, `${titel(r.auftrag, s)}\n\n${t.frage}${q.message.chat.type === 'private' ? '' : ` ${t.gruppe}`}`, meldungFragen('text', id, s));
+      return;
+    }
+    const an = { k: 'kaeufer', l: 'leitung', b: 'beide' }[tat];
+    if (tat === 'x') { await rpc('bot_problem', { p_chat: chat, p_tat: 'weg', p_auftrag: id }); await antworte(t.abgebrochen); await ersetze(t.abgebrochen); return; }
+    if (tat === 'o') {
+      const da = await rpc('bot_problem', { p_chat: chat, p_tat: 'text', p_auftrag: id, p_wert: '' });
+      await antworte();
+      await ersetze(da ? t.ohne : t.zuSpaet, da ? meldungFragen('wer', id, s, da.kaeufer) : {});
+      return;
+    }
+    const r = await rpc('bot_problem', { p_chat: chat, p_tat: 'senden', p_auftrag: id, p_wert: an });
+    await antworte(r ? T[s].okNein : t.zuSpaet);
+    await ersetze(r ? t.fertig(an, r) : t.zuSpaet);
+    if (r) await verteile();
+  }
+
   async function befehl(name, chat, rolle, s) {
     const m = MENUE[s];
     if (name === 'sprache') return schreibe(chat, m.sprache, { reply_markup: { inline_keyboard: [[{ text: 'Deutsch', callback_data: 'l:de' }, { text: 'English', callback_data: 'l:en' }]] } });
@@ -298,8 +324,10 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
         if (ok) await verteile();
         return;
       }
-      const a = id && chat ? await rpc('bot_antwort', { p_chat: chat, p_auftrag: id, p_status: tat === 'a' ? 'angenommen' : 'problem' }) : null;
-      await telegram('answerCallbackQuery', { callback_query_id: q.id, text: a ? (tat === 'a' ? T[s].okJa : T[s].okNein) : T[s].weg });
+      const [, schritt, auftrag] = /^q:([klbox]):([0-9a-f]{32})$/.exec(q.data ?? '') ?? [];
+      if (chat && (tat === 'p' || auftrag)) { await problemKnopf(q, chat, id ?? auftrag, schritt ?? 'p', (await rpc('bot_rolle', { p_chat: chat }))?.sprache ?? s); return; }
+      const a = id && chat ? await rpc('bot_antwort', { p_chat: chat, p_auftrag: id, p_status: 'angenommen' }) : null;
+      await telegram('answerCallbackQuery', { callback_query_id: q.id, text: a ? T[s].okJa : T[s].weg });
       if (a) await verteile(); // aktualisiert die Nachricht auf allen Handys
       return;
     }
@@ -326,7 +354,16 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
       await telegram('deleteMyCommands', { scope: { type: 'chat', chat_id: chat } });
       return;
     }
-    if (!name && !wort && m.chat.type !== 'private') return;
+    if (!wort) {
+      const r = await rpc('bot_problem', { p_chat: chat, p_tat: 'text', p_wert: m.text.slice(0, 2000) });
+      if (r) {
+        const sprache = (await rpc('bot_rolle', { p_chat: chat }))?.sprache ?? vomHandy;
+        if (r.verboten) await schreibe(chat, PROBLEM[sprache].verboten);
+        else await schreibe(chat, PROBLEM[sprache].wer(r, m.text), meldungFragen('wer', r.auftrag.id, sprache, r.kaeufer));
+        return;
+      }
+      if (m.chat.type !== 'private') return;
+    }
     const rolle = await rpc('bot_rolle', { p_chat: chat });
     const s = rolle?.sprache ?? vomHandy;
     if (name && name !== 'hilfe') { await befehl(name, chat, rolle, s); return; }
