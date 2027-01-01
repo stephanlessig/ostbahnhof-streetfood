@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDecipheriv, hkdfSync } from 'node:crypto';
-import { baueBot, bestaetigung, bestelltext, knoepfe, uebersicht, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
+import { baueBot, bestelltext, knoepfe, uebersicht, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
 import { befehle, standMenue, umsatz } from '../supabase/functions/streetfood-bot/menue.js';
 import { ausB64, b64, neuesPaar, sendePush } from '../supabase/functions/streetfood-bot/push.js';
 
@@ -20,6 +20,8 @@ function aufbau({ rpc = {}, telegram = {} } = {}) {
   const post = async (daten, geheim) => bot.anfrage(new Request('https://example.org', { method: 'POST', body: JSON.stringify(daten), headers: geheim ? { 'X-Telegram-Bot-Api-Secret-Token': geheim } : {} }));
   return { log, post, webhook: async (u) => post(u, await webhookGeheimnis('t')) };
 }
+
+import { anrede, bestaetigung } from '../supabase/functions/streetfood-bot/mail.js';
 
 test('Bestelltext: Gesamtmengen zuerst, dann Nummern, nie zu lang für Telegram', () => {
   assert.equal(bestelltext(auftrag, 'de'), 'Abholung um 12:15 Uhr: 2 Bestellungen, 10,50 €\n\nInsgesamt:\n3 × Tee\n1 × Brot\n\nNr. 27, Lena\n2 × Tee, 5,00 €\n1 × Brot, 3,00 €\nZusammen: 8,00 €\n\nNr. 28, Jo\n1 × Tee, 2,50 €\nZusammen: 2,50 €');
@@ -107,12 +109,23 @@ test('Bei nur einer Bestellung entfällt „Insgesamt“', () => {
   assert.match(bestelltext({ ...a, positionen: [p(1), p(2)] }), /Insgesamt:\n4 × A/);
 });
 
-test('Bestätigung per E-Mail nennt Nummer, Summe je Stand und Link, aber keinen Namen', () => {
-  const { betreff, text } = bestaetigung({ sprache: 'de', nummer: 41, name: 'Lena', code: 'c0de', teile: [{ stand: 'b', stand_name: 'Stand B', abholung: '12:15', gerichte: [{ name: 'Tee', anzahl: 2, cent: 250 }] }] });
-  assert.equal(betreff, 'Deine Bestellung, Nr. 41');
-  assert.match(text, /Stand B, Abholung um 12:15 Uhr\n2 × Tee, 5,00 €\nAm Stand zu zahlen: 5,00 €/);
-  assert.match(text, /#\/bestellung\/c0de/);
-  assert.doesNotMatch(text, /Lena/);
+test('Bestätigung per E-Mail: Anrede, Einzelpreise, Sprache und Gruß', () => {
+  const d = { nummer: 41, name: 'Lena', code: 'c0de', teile: [{ stand: 'b', stand_name: 'Stand <B>', abholung: '12:15', gerichte: [{ name: 'Tee', name_en: 'Tea', anzahl: 2, cent: 250 }, { name: 'Brot', anzahl: 1, cent: 300 }] }] };
+  const de = bestaetigung({ ...d, sprache: 'de' }), en = bestaetigung({ ...d, sprache: 'en' });
+  assert.equal(de.betreff, 'Deine Bestellung, Nr. 41');
+  assert.match(de.text, /^Hallo Lena,\n/);
+  assert.match(de.text, /2 × Tee: 2 × 2,50 € = 5,00 €\n1 × Brot: 3,00 €\nAm Stand zu zahlen: 8,00 €/);
+  assert.match(de.text, /Leckere Grüße vom\nOstbahnhof Streetfood Markt/);
+  assert.match(de.html, /Stand &lt;B&gt;/);
+  assert.match(en.text, /^Hello Lena,\n/);
+  assert.match(en.text, /2 × Tea: 2 × /);
+  assert.doesNotMatch(en.text + en.html, /Hallo|Abholung|Grüße/);
+  for (const x of [de, en]) assert.match(x.html, /#\/bestellung\/c0de"/);
+});
+
+test('Namen mit Link, Ziffern oder Sonderzeichen kommen nicht in die E-Mail', () => {
+  for (const n of ['Lena', 'Blauer Schal', 'Anna-Lena K.', 'O’Neil']) assert.equal(anrede(n), n);
+  for (const n of [null, '', 'evil.com', 'a@b.de', '0157 3926', 'A\nB', '<b>x</b>', 'http://x', 'x'.repeat(31)]) assert.equal(anrede(n), '');
 });
 
 test('Jede Rolle sieht nur ihre Befehle', () => {

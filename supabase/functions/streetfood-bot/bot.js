@@ -1,5 +1,7 @@
 // Telegram-Bot und E-Mail-Kopie für die Stände. Netz und Datenbank kommen von außen, damit sich alles testen lässt.
 import { meldungFragen, problemZeile, PROBLEM } from './problem.js';
+import { LOGO } from './logo.js';
+import { bestaetigung } from './mail.js';
 import { befehle, hilfe, kaeuferStatus, MENUE, MENUE_ZU_TAT, spaeterKnoepfe, spaeterText, standMenue, standTitel, umsatz, welcher } from './menue.js';
 import { neuesPaar, sendePush } from './push.js';
 
@@ -50,9 +52,9 @@ const T = {
 };
 const uhr = (t) => new Intl.DateTimeFormat('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' }).format(new Date(t));
 
-const geld = (cent, s) => s === 'en' ? `€${(cent / 100).toFixed(2)}` : `${(cent / 100).toFixed(2).replace('.', ',')} €`;
+export const geld = (cent, s) => s === 'en' ? `€${(cent / 100).toFixed(2)}` : `${(cent / 100).toFixed(2).replace('.', ',')} €`;
 // null, wenn zu einem Gericht der Preis fehlt. Lieber keine Summe als eine falsche.
-const summe = (gerichte) => gerichte.some((g) => g.cent == null) ? null : gerichte.reduce((n, g) => n + g.anzahl * g.cent, 0);
+export const summe = (gerichte) => gerichte.some((g) => g.cent == null) ? null : gerichte.reduce((n, g) => n + g.anzahl * g.cent, 0);
 const zaehle = (positionen) => {
   const m = new Map();
   for (const p of positionen) for (const g of p.gerichte) m.set(g.name, (m.get(g.name) ?? 0) + g.anzahl);
@@ -81,25 +83,6 @@ export function bestelltext(a, s = 'de', art = 'neu') {
   const text = `${kopf}\n\n${gesamt}${einzeln}${ende}`;
   // Telegram nimmt höchstens 4096 Zeichen.
   return text.length <= 4000 ? text : `${`${kopf}\n\n${gesamt}`.trim().slice(0, 3700)}\n\n${t.lang} ${SEITE}${ende}`;
-}
-
-// Bestätigung für den Käufer. Ohne Namen, weil die Adresse ungeprüft ist.
-export function bestaetigung(d) {
-  const en = d.sprache === 'en', s = d.sprache;
-  const teile = d.teile.map((x) => {
-    const cent = summe(x.gerichte);
-    return [`${x.stand_name ?? x.stand}, ${en ? `pick-up at ${x.abholung}` : `Abholung um ${x.abholung} Uhr`}`,
-      ...x.gerichte.map((g) => `${g.anzahl} × ${g.name}${g.cent == null ? '' : `, ${geld(g.anzahl * g.cent, s)}`}`),
-      cent !== null && `${en ? 'To pay at the stall' : 'Am Stand zu zahlen'}: ${geld(cent, s)}`].filter(Boolean).join('\n');
-  }).join('\n\n');
-  return {
-    betreff: `${d.test ? 'TEST: ' : ''}${en ? `Your order, no. ${d.nummer}` : `Deine Bestellung, Nr. ${d.nummer}`}`,
-    text: [d.test && (en ? 'This is a test order with made-up details.' : 'Das ist eine Testbestellung mit erfundenen Angaben.'),
-      en ? `Your number is ${d.nummer}. Give it at every stall.` : `Deine Nummer ist ${d.nummer}. Nenne sie an jedem Stand.`, teile,
-      `${en ? 'Current status' : 'Aktueller Status'}: https://ostbahnhofstreetfood.de/#/bestellung/${d.code}`,
-      en ? 'This is the only email about this order. If you did not order anything, someone mistyped their address. You can ignore this email.\nPrivacy: https://ostbahnhofstreetfood.de/datenschutz.en.html'
-        : 'Zu dieser Bestellung kommt keine weitere E-Mail. Falls du nichts bestellt hast, hat sich jemand bei der Adresse vertippt. Dann kannst du diese E-Mail ignorieren.\nDatenschutz: https://ostbahnhofstreetfood.de/datenschutz.html'].filter(Boolean).join('\n\n'),
-  };
 }
 
 export function uebersicht(auftraege, s = 'de') {
@@ -145,11 +128,12 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
   }
   const schreibe = (chat, text, extra) => telegram('sendMessage', { chat_id: chat, text, link_preview_options: { is_disabled: true }, ...extra });
 
-  async function sendeMail(id, an, betreff, text) {
+  async function sendeMail(id, an, betreff, text, html) {
     const r = await hole('https://api.resend.com/emails', {
       method: 'POST', signal: AbortSignal.timeout(10_000),
       headers: { Authorization: `Bearer ${mailKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': `streetfood-${id}` },
-      body: JSON.stringify({ from: mailVon, to: [an], subject: betreff, text }),
+      body: JSON.stringify({ from: mailVon, to: [an], subject: betreff, text,
+        ...(html && { html, attachments: [{ filename: 'logo.png', content: LOGO, content_type: 'image/png', content_id: 'logo' }] }) }),
     });
     return r.ok ? 'ok' : r.status === 422 ? 'nie' : null;
   }
@@ -176,8 +160,8 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
           `Dein Code für die E-Mail-Kopie deiner Bestellungen: ${x.inhalt}\nGib ihn im Stand-Zugang ein. Er gilt eine Stunde.\nWenn du das nicht warst, ignoriere diese E-Mail.\n\nYour code for email copies of your orders: ${x.inhalt}\nEnter it in the stall login. It is valid for one hour.\nIf this was not you, ignore this email.`)];
       }
       if (x.art === 'kaeufermail') {
-        const { betreff, text } = bestaetigung(JSON.parse(x.inhalt));
-        return [await sendeMail(x.id, x.ziel, betreff, text)];
+        const { betreff, text, html } = bestaetigung(JSON.parse(x.inhalt));
+        return [await sendeMail(x.id, x.ziel, betreff, text, html)];
       }
       return [await sendeMail(x.id, x.ziel, `${a.test ? 'TEST: ' : ''}${titel(a, 'de')}`,
         `${bestelltext(a, 'de', x.art)}\n\nAnnehmen oder Problem melden: ${SEITE}`)];

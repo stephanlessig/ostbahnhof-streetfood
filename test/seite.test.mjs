@@ -226,11 +226,11 @@ test('Bestellformular: Demo-Karten stimmen mit der Datenbank überein', async ()
   assert.deepEqual(inSql, aufSeite);
 });
 
-test('Abholzeiten: frühestens in 15 Minuten, nie nach Mitternacht', () => {
+test('Abholzeiten: frühestens in 15 Minuten, auch über Mitternacht', () => {
   assert.deepEqual(abholzeiten(701).slice(0, 2), ['12:00', '12:05']);
   assert.equal(abholzeiten(701).length, 34);
-  assert.deepEqual(abholzeiten(1419), ['23:55']);
-  assert.deepEqual(abholzeiten(1430), []);
+  assert.deepEqual(abholzeiten(1419).slice(0, 2), ['23:55', '00:00']);
+  assert.equal(abholzeiten(1430)[0], '00:05');
 });
 
 test('Stand-Zugang gibt den Link zur Statusseite nie für Bestellungen aus dem Formular heraus', async () => {
