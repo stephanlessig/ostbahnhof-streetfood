@@ -3,7 +3,12 @@ const SPEICHER = 'osf-1';
 const GRUND = ['./', 'style.css', 'app.js', 'modell.js', 'sprache.js', 'bilder.js', 'karte.js', 'krypto.js', 'config.js', 'server.js', 'demo.js',
   'runden.js', 'zugang.js', 'app.webmanifest', 'logo/hell.svg', 'logo/dunkel.svg', 'logo/symbol.svg', 'fonts/bagel-fat-one.woff2', 'fonts/figtree.woff2', 'inhalt/staende.bin'];
 
-self.addEventListener('install', (e) => e.waitUntil(caches.open(SPEICHER).then((c) => c.addAll(GRUND)).then(() => self.skipWaiting())));
+const fuelle = async () => (await caches.open(SPEICHER)).addAll(GRUND);
+self.addEventListener('install', (e) => e.waitUntil(fuelle().then(() => self.skipWaiting())));
+// Aus- und gleich wieder eingeschaltet: Der alte Service Worker läuft noch, sein Speicher ist aber schon gelöscht.
+self.addEventListener('message', (e) => {
+  if (e.data === 'fuelle') e.waitUntil(fuelle().then(() => e.ports[0].postMessage(true), () => e.ports[0].postMessage(false)));
+});
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys()
   .then((alle) => Promise.all(alle.filter((n) => n.startsWith('osf-') && n !== SPEICHER).map((n) => caches.delete(n))))
   .then(() => self.clients.claim())));
@@ -12,6 +17,8 @@ const SALT = 16;
 const salt = async (antwort) => new Uint8Array(await antwort.arrayBuffer()).slice(0, SALT).join();
 
 async function merke(anfrage, antwort) {
+  // Nach dem Ausschalten läuft der Service Worker bis zum Neuladen weiter, darf dann aber nichts mehr speichern.
+  if (!await caches.has(SPEICHER)) return;
   const c = await caches.open(SPEICHER);
   if (anfrage.url.endsWith('/inhalt/staende.bin')) {
     // Neu verschlüsselt: Die alten Fotos passen nicht mehr zum Schlüssel.

@@ -660,7 +660,7 @@ function appSeite() {
         meldung.textContent = L('Wird gespeichert …', 'Saving …');
         speicher.setze('offline', 1);
         await navigator.serviceWorker.register('sw.js');
-        await navigator.serviceWorker.ready;
+        await fuelleOffline((await navigator.serviceWorker.ready).active);
         meldung.textContent = L('Gespeichert. Die Seite öffnet sich jetzt auch ohne Netz.', 'Saved. The site now opens without a connection too.')
           + (speicher.lies('passwort') ? '' : ` ${L('Das Passwort gibst du dabei weiterhin ein.', 'You will still need to enter the password.')}`);
       } else {
@@ -675,6 +675,13 @@ function appSeite() {
     }
     wahl.disabled = false;
   });
+}
+async function fuelleOffline(arbeiter) {
+  if ((await caches.keys()).some((n) => n.startsWith('osf-'))) return;
+  const { port1, port2 } = new MessageChannel();
+  const fertig = new Promise((ja) => { port1.onmessage = (e) => ja(e.data); setTimeout(ja, 20000, false); });
+  arbeiter.postMessage('fuelle', [port2]);
+  if (!await fertig) throw new Error('Speicher nicht gefüllt');
 }
 async function vergissOffline() {
   speicher.setze('offline', null);

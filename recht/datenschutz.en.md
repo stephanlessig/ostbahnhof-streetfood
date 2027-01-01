@@ -45,14 +45,16 @@ The website stores the following in your browser's local storage. Favourites, sh
 | osf-karte | chosen map service | when you load a map |
 | osf-sprache | chosen language | when you switch the language |
 | osf-runden | your office rounds including their access keys | when you start or join a round |
+| osf-runde | the office round currently active | when you start or join a round |
 | osf-name | your name or initials in the round | when you enter it in a round |
-| osf-stand | a stall's access code | when you sign in as a stall |
-| osf-live | latest stall information | when you open the website |
+| osf-stand | a stall's access code | when you choose to stay logged in on this device |
+| osf-offline | whether offline use is switched on | when you switch it on |
+| osf-live | latest stall information | only if offline use is switched on |
 | osf-passwort | access password | only if you choose to remember it on this device |
 
-So that the website also works offline, it additionally keeps the page itself, the menus and photos you have viewed in your browser's cache (service worker and cache storage).
+If you switch on offline use on the page about the phone app, your browser also stores the page itself, the menus and photos you have viewed (service worker and cache storage). Switching it off or locking the page deletes this storage.
 
-All entries remain until you remove them on the website or delete the website data in your browser. Storage is strictly necessary to provide the function you asked for (§ 25(2) no. 2 TDDDG, the German Telecommunications Digital Services Data Protection Act).
+Your browser deletes expired office rounds the next time you open the website. All other entries remain until you remove them on the website or delete the website data in your browser. Storage is strictly necessary to provide the function you asked for (§ 25(2) no. 2 TDDDG, the German Telecommunications Digital Services Data Protection Act).
 
 ## 5. Maps
 
@@ -80,9 +82,9 @@ The legal basis is your consent to loading the Google map.
 
 An office round lets a group collect dishes for a shared order. For this we store the title and time of the round, and each participant's name or initials and chosen dishes. Initials are enough.
 
-Your browser encrypts this information before sending it to the database. The key is only in the shared link, after the # character, and is not sent to the server. We therefore cannot read the content. **Anyone who has the link can see everything in the round.** Only share it with people who are meant to join the order.
+Your browser encrypts this information before sending it to the database. The key is only in the shared link, after the # character, and is not sent to the server. We therefore cannot read the content. Only technical details are stored unencrypted: when the round expires, when entries were made, whether the round is closed, random identifiers and check values (hashes) of codes. **Anyone who has the link can see everything in the round.** Only share it with people who are meant to join the order.
 
-The round is deleted three days after it starts, at most one hour later. The person who started the round can delete it earlier. Participants can delete their own entry until the order deadline. After that, the person who started the round can help.
+The round is deleted three days after it starts, at most one hour later. The person who started the round can delete it earlier. Participants can delete their own entry as long as the list has not been closed. After that, the person who started the round can help.
 
 The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to provide the shared order list you asked for.
 

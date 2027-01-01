@@ -43,14 +43,16 @@ Die Website speichert folgende Angaben im lokalen Speicher deines Browsers (Loca
 | osf-karte | gewählter Kartendienst | wenn du eine Karte lädst |
 | osf-sprache | gewählte Sprache | wenn du die Sprache umschaltest |
 | osf-runden | deine Büro-Runden samt Zugangsschlüssel | wenn du eine Runde startest oder daran teilnimmst |
+| osf-runde | die gerade aktive Büro-Runde | wenn du eine Runde startest oder daran teilnimmst |
 | osf-name | dein Name oder Kürzel in der Runde | wenn du ihn in einer Runde angibst |
-| osf-stand | Zugangscode eines Standes | wenn du dich als Stand anmeldest |
-| osf-live | letzte Angaben der Stände | beim Öffnen der Website |
+| osf-stand | Zugangscode eines Standes | wenn du „Auf diesem Gerät angemeldet bleiben“ wählst |
+| osf-offline | ob die Nutzung ohne Netz eingeschaltet ist | wenn du sie einschaltest |
+| osf-live | letzte Angaben der Stände | nur wenn die Nutzung ohne Netz eingeschaltet ist |
 | osf-passwort | Zugangspasswort | nur wenn du „Auf diesem Gerät merken“ wählst |
 
-Damit die Website auch ohne Netz funktioniert, legt sie außerdem die Seite selbst, die Speisekarten und angesehene Fotos im Zwischenspeicher deines Browsers ab (Service Worker und Cache Storage).
+Schaltest du auf der Seite „App fürs Handy“ die Nutzung ohne Netz ein, speichert dein Browser außerdem die Seite selbst, die Speisekarten und angesehene Fotos (Service Worker und Cache Storage). Ausschalten oder „Seite sperren“ löscht diesen Speicher.
 
-Alle Einträge bleiben, bis du sie auf der Website entfernst oder die Websitedaten im Browser löschst. Die Speicherung ist unbedingt erforderlich, um die von dir gewünschte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG).
+Abgelaufene Büro-Runden löscht dein Browser, sobald du die Website wieder öffnest. Alle anderen Einträge bleiben, bis du sie auf der Website entfernst oder die Websitedaten im Browser löschst. Die Speicherung ist unbedingt erforderlich, um die von dir gewünschte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG).
 
 ## 5. Karten
 
@@ -78,9 +80,9 @@ Rechtsgrundlage ist deine Einwilligung zum Laden der Google-Karte.
 
 Mit einer Büro-Runde sammelt ihr Gerichte für eine gemeinsame Bestellung. Dafür speichern wir Titel und Uhrzeit der Runde sowie Name oder Kürzel und gewählte Gerichte der Teilnehmenden. Ein Kürzel genügt.
 
-Dein Browser verschlüsselt diese Angaben, bevor er sie an die Datenbank sendet. Der Schlüssel steht nur im geteilten Link hinter dem Zeichen # und wird nicht an den Server übertragen. Wir können die Inhalte deshalb nicht lesen. **Wer den Link hat, sieht alle Angaben der Runde.** Teile ihn nur mit Personen, die mitbestellen sollen.
+Dein Browser verschlüsselt diese Angaben, bevor er sie an die Datenbank sendet. Der Schlüssel steht nur im geteilten Link hinter dem Zeichen # und wird nicht an den Server übertragen. Wir können die Inhalte deshalb nicht lesen. Unverschlüsselt gespeichert sind nur technische Angaben: Ablauf der Runde, Zeitpunkt der Einträge, ob die Runde geschlossen ist, zufällige Kennungen und Prüfwerte (Hashes) von Codes. **Wer den Link hat, sieht alle Angaben der Runde.** Teile ihn nur mit Personen, die mitbestellen sollen.
 
-Die Runde wird drei Tage nach dem Start gelöscht, spätestens eine Stunde danach. Wer die Runde gestartet hat, kann sie früher löschen. Teilnehmende können ihren Eintrag bis zum Bestellschluss selbst löschen. Danach hilft die Person, die die Runde gestartet hat.
+Die Runde wird drei Tage nach dem Start gelöscht, spätestens eine Stunde danach. Wer die Runde gestartet hat, kann sie früher löschen. Teilnehmende können ihren Eintrag selbst löschen, solange die Liste nicht geschlossen ist. Danach hilft die Person, die die Runde gestartet hat.
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, die von euch gewünschte gemeinsame Bestellliste bereitzustellen.
 
