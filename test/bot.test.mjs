@@ -122,6 +122,8 @@ test('Bestätigung per E-Mail: Anrede, Einzelpreise, Sprache und Gruß', () => {
   assert.doesNotMatch(en.text + en.html, /Hallo|Abholung|Grüße/);
   assert.deepEqual(Object.keys(de.bilder), ['logo', 'stand']);
   for (const [, cid] of de.html.matchAll(/src="cid:([^"]+)"/g)) assert.ok(de.bilder[cid], cid);
+  assert.ok(de.html.length < 80000, 'Gmail kürzt E-Mails ab etwa 102 KB');
+  assert.doesNotMatch(de.html, /url\((?!data:)/);
   assert.ok(de.html.indexOf('cid:logo') > de.html.indexOf('Streetfood Markt'));
   assert.match(de.html, /\.de\/#\/bestellung\/c0de"/);
   assert.match(en.html, /\.de\/en\/#\/bestellung\/c0de"/);
