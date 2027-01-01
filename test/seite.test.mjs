@@ -6,9 +6,10 @@ import { access, mkdtemp, mkdir, writeFile, readFile, readdir } from 'node:fs/pr
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { entschluesseln, entsiegle, saltAus, schluesselAus, versiegle, zufallsText } from '../site/krypto.js';
-import { baueModell, berlinJetzt, entpacke, lageplan, leseCent, oeffnung, packe, pruefeLive, rundenListe, suche, texte, vorschlaege, zeitraeume, zettel, zettelKey } from '../site/modell.js';
+import { abholzeiten, baueModell, berlinJetzt, entpacke, lageplan, leseCent, oeffnung, packe, pruefeLive, rundenListe, suche, texte, vorschlaege, zeitraeume, zettel, zettelKey } from '../site/modell.js';
 import { fuelle, html } from '../scripts/recht.mjs';
 import { datum, euro, setzeSprache } from '../site/sprache.js';
+import { demo, demo2 } from '../site/demo.js';
 
 const stand = (id, extra = {}) => ({
   id, name: id, status: 'aktiv', zugehoerigkeit_markt: 'sicher', kueche: 'Test', beschreibung: '',
@@ -214,4 +215,20 @@ test('Alle Dateien für die Nutzung ohne Netz sind da', async () => {
   for (const f of [...liste, ...symbole]) await access(new URL(f, site));
   const module = [...(await readFile(new URL('app.js', site), 'utf8')).matchAll(/from '\.\/([^']+)'/g)].map((m) => m[1]);
   assert.deepEqual(module.filter((f) => !liste.includes(f)), []);
+});
+
+test('Bestellformular: Demo-Karten stimmen mit der Datenbank überein', async () => {
+  const sql = await readFile('supabase/bestellformular.sql', 'utf8');
+  const inSql = [...sql.matchAll(/^ {2}\('(demo[^']+)', '([^']+)', '([^']+)', '([^']+)', (\d+)\)/gm)].map(([, ...x]) => x.join(' ; '));
+  const aufSeite = [demo, demo2].flatMap((roh) => baueModell({ meta: {}, markt: {}, staende: [roh] }).staende)
+    .flatMap((s) => s.kategorien.flatMap((k) => k.gerichte).flatMap((g) => g.preise.map((p) =>
+      [zettelKey(g, p), s.id, s.anzeigename, g.name + (p.name ? `, ${p.name}` : ''), p.cent].join(' ; '))));
+  assert.deepEqual(inSql, aufSeite);
+});
+
+test('Abholzeiten: frühestens in 15 Minuten, nie nach Mitternacht', () => {
+  assert.deepEqual(abholzeiten(701).slice(0, 2), ['12:00', '12:05']);
+  assert.equal(abholzeiten(701).length, 34);
+  assert.deepEqual(abholzeiten(1419), ['23:55']);
+  assert.deepEqual(abholzeiten(1430), []);
 });

@@ -1,4 +1,5 @@
-// Erfundener Stand zum Ausprobieren des Stand-Zugangs. Er erscheint in keiner Liste.
+// Erfundene Stände zum Ausprobieren: der erste für den Stand-Zugang, beide für das Bestellformular. Sie erscheinen in keiner Liste.
+// Namen und Preise stehen auch in supabase/bestellformular.sql, ein Test vergleicht beides.
 export const DEMO_ID = 'demo-stand';
 export const demo = {
   id: DEMO_ID, name: 'Demo-Stand', motiv: 'burger', status: 'erfunden', zugehoerigkeit_markt: 'sicher',
@@ -22,7 +23,27 @@ export const demo = {
     ],
   },
 };
+export const demo2 = {
+  id: 'demo-nudelbar', name: 'Demo-Nudelbar', motiv: 'nudeln', status: 'erfunden', zugehoerigkeit_markt: 'sicher',
+  kueche: 'Erfundener Stand zum Ausprobieren',
+  beschreibung: 'Diesen Stand gibt es nicht. Er zeigt, wie eine Bestellung bei mehreren Ständen funktioniert.',
+  koordinaten: { lat: 52.5115, lng: 13.4351 }, kontakt: { social: {} }, lieferdienste: {}, quellen: [],
+  oeffnungszeiten: demo.oeffnungszeiten,
+  speisekarte: {
+    preisart: 'Erfundene Preise', stand_der_preise: '2027-01-01',
+    kategorien: [
+      { kategorie: 'Nudeln', gerichte: [
+        { name: 'Gleisnudeln', hinweis: 'mit Gemüse, vegan', preis_eur: 8 },
+        { name: 'Weichen-Ramen', hinweis: 'mit Huhn und Ei', preis_eur: 10.5 },
+      ] },
+      { kategorie: 'Getränke', gerichte: [{ name: 'Eistee', preis_eur: 3 }] },
+    ],
+  },
+};
 export const demoEnglisch = {
+  'Demo-Nudelbar': 'Demo noodle bar', Nudeln: 'Noodles', Gleisnudeln: 'Track noodles', 'Weichen-Ramen': 'Switch ramen', Eistee: 'Iced tea',
+  'mit Gemüse, vegan': 'with vegetables, vegan', 'mit Huhn und Ei': 'with chicken and egg',
+  'Diesen Stand gibt es nicht. Er zeigt, wie eine Bestellung bei mehreren Ständen funktioniert.': 'This stall does not exist. It shows how an order from several stalls works.',
   'Demo-Stand': 'Demo stall', 'Erfundener Stand zum Ausprobieren': 'Made-up stall for trying things out',
   'Diesen Stand gibt es nicht. Hier lässt sich testen, wie Änderungen aus dem Stand-Zugang auf der Website aussehen.': 'This stall does not exist. Use it to see how changes made in the stall login appear on the website.',
   'Erfundene Preise': 'Made-up prices', Beilagen: 'Sides', Getränke: 'Drinks', klein: 'small', groß: 'large',

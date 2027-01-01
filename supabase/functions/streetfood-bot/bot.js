@@ -1,5 +1,5 @@
 // Telegram-Bot und E-Mail-Kopie für die Stände. Netz und Datenbank kommen von außen, damit sich alles testen lässt.
-import { befehle, hilfe, kaeuferStatus, MENUE, MENUE_ZU_TAT, spaeterKnoepfe, spaeterText, standMenue, umsatz, welcher } from './menue.js';
+import { befehle, hilfe, kaeuferStatus, MENUE, MENUE_ZU_TAT, spaeterKnoepfe, spaeterText, standMenue, standTitel, umsatz, welcher } from './menue.js';
 import { neuesPaar, sendePush } from './push.js';
 
 const SEITE = 'https://ostbahnhofstreetfood.de/#/zugang';
@@ -66,7 +66,7 @@ const titel = (a, s) => {
 export function bestelltext(a, s = 'de', art = 'neu') {
   const t = T[s];
   // Der Anlass steht zuerst, sonst sieht die Erinnerung in der Vorschau aus wie die Bestellung selbst.
-  const kopf = [art === 'erinnerung' && a.status === 'offen' && t.erinnerung, art === 'vorab' && t.vorab, a.test && t.test, titel(a, s)].filter(Boolean).join('\n');
+  const kopf = [art === 'erinnerung' && a.status === 'offen' && t.erinnerung, art === 'vorab' && t.vorab, a.test && t.test + (a.stand_name ? ` (${a.stand_name})` : ''), titel(a, s)].filter(Boolean).join('\n');
   // Bei einer einzigen Bestellung stünde unter „Insgesamt“ dasselbe noch einmal.
   const gesamt = a.positionen.length > 1 ? `${t.gesamt}:\n${zaehle(a.positionen)}\n\n` : '';
   const einzeln = a.positionen.map((p) => {
@@ -195,7 +195,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
       r = await schreibe(x.ziel, `${a.test ? 'TEST: ' : ''}${text}`);
     } else if (x.art === 'warnung' || x.art === 'problem') {
       const was = s === 'en' ? (x.art === 'warnung' ? 'has not answered for 10 minutes' : 'reports a problem') : (x.art === 'warnung' ? 'antwortet seit 10 Minuten nicht' : 'meldet ein Problem');
-      r = await schreibe(x.ziel, `⚠️ ${a.test ? 'TEST: ' : ''}${s === 'en' ? 'Stall' : 'Stand'} „${a.stand}“ ${was}.\n${titel(a, s)}`);
+      r = await schreibe(x.ziel, `⚠️ ${a.test ? 'TEST: ' : ''}${s === 'en' ? 'Stall' : 'Stand'} „${a.stand_name ?? standTitel(a.stand)}“ ${was}.\n${titel(a, s)}`);
     } else {
       r = await schreibe(x.ziel, bestelltext(a, s, x.art), { reply_markup: knoepfe(a, s) });
     }
@@ -269,7 +269,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
       return null;
     }
     for (const { stand, auftraege } of await rpc('bot_heute', { p_chat: chat }) ?? []) {
-      const kopf = viele ? `${stand}\n` : '';
+      const kopf = viele ? `${standTitel(stand)}\n` : '';
       if (name === 'heute') await schreibe(chat, kopf + uebersicht(auftraege, s));
       else if (name === 'umsatz') await schreibe(chat, kopf + umsatz(auftraege, s, geld));
       else {

@@ -180,6 +180,12 @@ export function oeffnung(stand, jetzt = berlinJetzt()) {
   return { art: 'unbekannt', text: L('Zeiten unbekannt', 'hours unknown') };
 }
 
+// Abholzeiten fürs Bestellformular: alle 5 Minuten, frühestens in 15 Minuten, höchstens drei Stunden voraus und nur heute.
+export function abholzeiten(minute = berlinJetzt().minute) {
+  const ab = Math.ceil((minute + 15) / 5) * 5;
+  return Array.from({ length: 34 }, (_, i) => ab + i * 5).filter((m) => m < 1440).map(uhr);
+}
+
 // Merkzettel: { "<gericht-id>|<variante>": anzahl }. Preise sind Richtwerte aus der Recherche.
 export const zettelKey = (g, p) => `${g.id}|${p?.variante ?? ''}`;
 
