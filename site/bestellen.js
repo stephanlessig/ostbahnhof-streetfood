@@ -33,7 +33,6 @@ export function baueBestellen(k) {
   function kasse(z) {
     if (!z.gruppen.length) return `<p class="klein">${L('Lege etwas in den Warenkorb, gern von beiden Ständen.', 'Add something to your basket, from both stalls if you like.')}</p>`;
     const zeiten = abholzeiten();
-    if (!zeiten.length) return `<p class="achtung">${L('Heute gibt es keine Abholzeit mehr. Nach Mitternacht geht es wieder.', 'There are no pick-up times left today. Try again after midnight.')}</p>`;
     for (const g of z.gruppen) if (!zeiten.includes(zeit[g.stand.id])) zeit[g.stand.id] = zeiten[0];
     return `<form class="formular" id="testbestellung">
       ${z.gruppen.map(({ stand: s, posten, summe }) => `<div class="korb"><h3>${esc(s.anzeigename)}</h3>
@@ -41,7 +40,7 @@ export function baueBestellen(k) {
         <label>${L('Abholung um', 'Pick-up at')}<select name="zeit" data-stand="${esc(s.id)}">${zeiten.map((t) => `<option ${zeit[s.id] === t ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>`).join('')}
       ${z.gruppen.length > 1 ? `<p><b>${L('Zusammen', 'Total')}: ${euro(z.summe)}</b><br>${L('Du zahlst an jedem Stand einzeln.', 'You pay at each stall separately.')}</p>` : ''}
       <label>${L('Name oder Kürzel (freiwillig)', 'Name or nickname (optional)')}<input name="name" maxlength="30" autocomplete="off" value="${esc(name)}" placeholder="${L('zum Beispiel Blauer Schal', 'for example Blue scarf')}"></label>
-      <p class="klein">${L('Bitte keinen vollen Namen. In der Testversion steht dein Kürzel nur auf deiner Statusseite, die Demo-Stände sehen „Testgast“.', 'Please do not use your full name. In this test version your nickname only appears on your status page, the demo stalls see “Testgast” (test guest).')}</p>
+      <p class="klein">${L('Bitte keinen vollen Namen. In der Testversion steht dein Kürzel nur auf deiner Statusseite und in deiner Bestätigung per E-Mail, falls du eine anforderst. Die Demo-Stände sehen „Testgast“.', 'Please do not use your full name. In this test version your nickname only appears on your status page and in your confirmation email, if you ask for one. The demo stalls see “Testgast” (test guest).')}</p>
       <p class="klein">${L('Wir speichern die Testbestellung zwei Tage, auf Wunsch schicken wir danach eine Bestätigung per E-Mail oder Mitteilungen. Die Demo-Stände können alle ausprobieren, deine Gerichte und die Nummer sind dort also sichtbar, auch über Telegram.', 'We store the test order for two days; afterwards you can ask for a confirmation by email or for notifications. Anyone can try out the demo stalls, so your dishes and number are visible there, including via Telegram.')}${datenschutz()}</p>
       <button class="knopf" ${laeuft ? 'disabled' : ''}>${L('Testbestellung abschicken', 'Send test order')}</button></form>`;
   }

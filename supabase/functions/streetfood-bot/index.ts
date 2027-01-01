@@ -14,6 +14,6 @@ async function rpc(name: string, daten: unknown) {
 }
 const bot = baueBot({
   token: Deno.env.get('STREETFOOD_TELEGRAM_TOKEN')?.trim(), mailKey: Deno.env.get('STREETFOOD_RESEND_KEY')?.trim(),
-  mailVon: 'Ostbahnhof Streetfood <bestellung@ostbahnhofstreetfood.de>', url: `${basis}/functions/v1/streetfood-bot`, rpc,
+  mailVon: 'Ostbahnhof Streetfood <info@ostbahnhofstreetfood.de>', url: `${basis}/functions/v1/streetfood-bot`, rpc,
 });
 Deno.serve(bot.anfrage);
