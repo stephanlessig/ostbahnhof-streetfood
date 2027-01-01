@@ -329,6 +329,8 @@ function kartenSeite() {
       ${modell.markt.eigene_fotos?.length ? `<section class="ort"><h2>${L('Der Platz', 'The square')}</h2><div class="bilder">${modell.markt.eigene_fotos.map((f) => `<figure>${foto(f, altText(f, 'Hermann-Stöhr-Platz'))}<figcaption>${esc(f.nachweis?.alt)}${nachweis(f)}</figcaption></figure>`).join('')}</div></section>` : ''}
     </main>${fuss()}`;
   baueKarte();
+  // Auch nach der Wahl des Kartendienstes wird die Seite neu aufgebaut, nicht nur über zeige().
+  ladeFotos();
 }
 
 const datenschutz = () => document.getElementById('recht').hidden ? '' : ` <a href="${L('datenschutz.html', 'datenschutz.en.html')}">${L('Mehr in der Datenschutzerklärung', 'More in the privacy policy')}</a>.`;
