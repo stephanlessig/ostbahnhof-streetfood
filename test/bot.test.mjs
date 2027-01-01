@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDecipheriv, hkdfSync } from 'node:crypto';
 import { baueBot, bestaetigung, bestelltext, knoepfe, uebersicht, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
+import { befehle, standMenue, umsatz } from '../supabase/functions/streetfood-bot/menue.js';
 import { ausB64, b64, neuesPaar, sendePush } from '../supabase/functions/streetfood-bot/push.js';
 
 const id = 'a'.repeat(32);
@@ -112,4 +113,29 @@ test('Bestätigung per E-Mail nennt Nummer, Summe je Stand und Link, aber keinen
   assert.match(text, /Stand B, Abholung um 12:15 Uhr\n2 × Tee, 5,00 €\nAm Stand zu zahlen: 5,00 €/);
   assert.match(text, /#\/bestellung\/c0de/);
   assert.doesNotMatch(text, /Lena/);
+});
+
+test('Jede Rolle sieht nur ihre Befehle', () => {
+  const namen = (r, s = 'de') => befehle(r, s).map((b) => b.command);
+  assert.deepEqual(namen(null), ['hilfe', 'sprache', 'stop']);
+  assert.deepEqual(namen({ staende: [], kaeufer: true }), ['status', 'verspaetet', 'hilfe', 'sprache', 'stop']);
+  assert.ok(namen({ staende: ['a'] }, 'en').includes('soldout') && !namen({ staende: ['a'] }).includes('status'));
+  for (const s of ['de', 'en']) for (const b of befehle({ staende: ['a'], kaeufer: true }, s)) assert.match(b.command, /^[a-z0-9_]{1,32}$/);
+});
+
+test('Menüknöpfe nennen den Zielzustand und passen in Telegrams 64 Byte', () => {
+  const stand = 'x'.repeat(40);
+  const b = { heute: '2026-12-31', pauseBis: null, zuTage: ['2027-01-01'], menue: [{ h: 'a'.repeat(10), name: 'Tee', aus: true }, { h: 'b'.repeat(10), name: 'Brot', aus: false }] };
+  const daten = (was) => standMenue(was, b, stand, 'de').reply_markup.inline_keyboard.flat();
+  assert.deepEqual(daten('ausverkauft').map((k) => [k.text, k.callback_data.split(':')[1]]), [['❌ Tee', 'da'], ['Brot', 'aus']]);
+  assert.deepEqual(daten('geschlossen').slice(0, 3).map((k) => k.callback_data.split(':').slice(1, 3).join()), ['zu,2026-12-31', 'auf,2027-01-01', 'zu,2027-01-02']);
+  for (const was of ['pause', 'ausverkauft', 'geschlossen']) for (const k of daten(was)) assert.ok(k.callback_data.length <= 64);
+});
+
+test('Umsatz zählt nur heute, ohne Nichterschienene und Probleme', () => {
+  const p = (cent, status) => ({ nummer: 1, status, gerichte: [{ name: 'A', anzahl: 2, cent }] });
+  const um = '2026-07-05T10:00:00Z';
+  const text = umsatz([{ status: 'angenommen', abholung_um: um, positionen: [p(100, 'abgeholt'), p(200), p(400, 'nicht_da')] }, { status: 'problem', abholung_um: um, positionen: [p(800)] },
+    { status: 'offen', abholung_um: '2026-07-06T10:00:00Z', positionen: [p(1600)] }], 'de', (c) => `${c}`, Date.parse('2026-07-05T20:00:00Z'));
+  assert.match(text, /Zusammen: 2, 600\n1 abgeholt, 200\n1 noch nicht abgeholt, 400\n1 nicht erschienen, nicht mitgezählt, 800\n1 mit Problem gemeldet, nicht mitgezählt, 1600/);
 });

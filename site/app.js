@@ -526,6 +526,7 @@ function zeiten(s) {
   if (!s.oeffnungszeiten) return `<p>${L('Nicht bekannt.', 'Not known.')}</p>`;
   const heute = berlinJetzt().tag;
   return `<table>${TAGE.map((t, i) => `<tr${i === heute ? ' class="heute"' : ''}><th scope="row">${tagname(i)}</th><td>${esc((s.oeffnungszeiten[t] ?? L('unbekannt', 'unknown')).replace('geschlossen', L('geschlossen', 'closed')).replace(/-/g, L(' bis ', ' to ')))}</td></tr>`).join('')}</table>
+    ${s.live?.roh.zuTage.length ? `<p><b>${L('Geschlossen am', 'Closed on')} ${s.live.roh.zuTage.map((t) => esc(datum(t))).join(', ')}</b></p>` : ''}
     ${s.oeffnungszeiten_hinweis ? `<p class="klein">${esc(datum(s.oeffnungszeiten_hinweis))}</p>` : ''}`;
 }
 

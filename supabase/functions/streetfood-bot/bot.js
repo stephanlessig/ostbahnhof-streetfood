@@ -1,4 +1,5 @@
 // Telegram-Bot und E-Mail-Kopie für die Stände. Netz und Datenbank kommen von außen, damit sich alles testen lässt.
+import { befehle, hilfe, kaeuferStatus, MENUE, MENUE_ZU_TAT, spaeterKnoepfe, spaeterText, standMenue, umsatz, welcher } from './menue.js';
 import { neuesPaar, sendePush } from './push.js';
 
 const SEITE = 'https://ostbahnhofstreetfood.de/#/zugang';
@@ -10,7 +11,7 @@ const T = {
     stand: { fertig: '🍽 fertig', abgeholt: '✅ abgeholt', nicht_da: '❌ nicht erschienen' }, kurz: { offen: 'noch nicht angenommen', problem: '⚠️ Problem gemeldet' },
     fortschritt: (n, von) => `angenommen, ${n} von ${von} fertig`,
     knopf: { alle: 'Alle fertig zubereitet', fertig: 'fertig', abgeholt: 'abgeholt', nicht_da: 'nicht erschienen', zurueck: '↩ Letzten Schritt zurück' },
-    okStand: 'Gespeichert',
+    okStand: 'Gespeichert', spaeter: (n) => `kommt ${n} Minuten später`,
     kaeufer: {
       angenommen: (x) => `${x.stand} hat deine Bestellung angenommen. Abholung um ${x.abholung} Uhr.`,
       fertig: (x) => `Dein Essen bei ${x.stand} ist fertig. Nenne dort deine Nummer.`,
@@ -31,7 +32,7 @@ const T = {
     stand: { fertig: '🍽 ready', abgeholt: '✅ picked up', nicht_da: '❌ no-show' }, kurz: { offen: 'not accepted yet', problem: '⚠️ problem reported' },
     fortschritt: (n, von) => `accepted, ${n} of ${von} ready`,
     knopf: { alle: 'All ready', fertig: 'ready', abgeholt: 'picked up', nicht_da: 'no-show', zurueck: '↩ Undo last step' },
-    okStand: 'Saved',
+    okStand: 'Saved', spaeter: (n) => `${n} minutes late`,
     kaeufer: {
       angenommen: (x) => `${x.stand} has accepted your order. Pick-up at ${x.abholung}.`,
       fertig: (x) => `Your food at ${x.stand} is ready. Give your number there.`,
@@ -70,7 +71,7 @@ export function bestelltext(a, s = 'de', art = 'neu') {
   const gesamt = a.positionen.length > 1 ? `${t.gesamt}:\n${zaehle(a.positionen)}\n\n` : '';
   const einzeln = a.positionen.map((p) => {
     const cent = summe(p.gerichte);
-    return [`${t.nummer} ${p.nummer}${p.name ? `, ${p.name}` : ''}${p.status ? `: ${t.stand[p.status]}` : ''}`,
+    return [`${t.nummer} ${p.nummer}${p.name ? `, ${p.name}` : ''}${p.status ? `: ${t.stand[p.status]}` : ''}${p.spaeter && (!p.status || p.status === 'fertig') ? `, ⏱ ${t.spaeter(p.spaeter)}` : ''}`,
       ...p.gerichte.map((g) => `${g.anzahl} × ${g.name}${g.cent == null ? '' : `, ${geld(g.anzahl * g.cent, s)}`}`),
       cent !== null && `${t.zusammen}: ${geld(cent, s)}`].filter(Boolean).join('\n');
   }).join('\n\n');
@@ -188,6 +189,10 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     } else if (x.art === 'aktualisieren') {
       r = await telegram('editMessageText', { chat_id: x.ziel, message_id: +x.inhalt, text: bestelltext(a, s), reply_markup: knoepfe(a, s) });
       if (!r.ok && r.error_code === 400) return ['nie'];
+    } else if (x.art === 'spaeter') {
+      const text = spaeterText(a, x.inhalt, s);
+      if (!text) return ['nie'];
+      r = await schreibe(x.ziel, `${a.test ? 'TEST: ' : ''}${text}`);
     } else if (x.art === 'warnung' || x.art === 'problem') {
       const was = s === 'en' ? (x.art === 'warnung' ? 'has not answered for 10 minutes' : 'reports a problem') : (x.art === 'warnung' ? 'antwortet seit 10 Minuten nicht' : 'meldet ein Problem');
       r = await schreibe(x.ziel, `⚠️ ${a.test ? 'TEST: ' : ''}${s === 'en' ? 'Stall' : 'Stand'} „${a.stand}“ ${was}.\n${titel(a, s)}`);
@@ -213,9 +218,77 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     return liste.length;
   }
 
+  // Jeder Chat sieht im Menü nur, was zu ihm passt.
+  const zeigeBefehle = (chat, rolle, s) => telegram('setMyCommands', { commands: befehle(rolle, s), scope: { type: 'chat', chat_id: chat } });
+
+  // Knöpfe aus dem Menü: m = Stand, s = Käufer kommt später, l = Sprache. false, wenn es keiner davon ist.
+  async function menueKnopf(q) {
+    const chat = q.message?.chat.id;
+    const teile = /^(?:m:(pause|aus|da|zu|auf):([0-9a-f-]{1,10}):([a-z0-9-]{1,40})|s:(5|10):(\d{1,15})|l:(de|en))$/.exec(q.data ?? '');
+    if (!teile || !chat) return false;
+    const [, tat, wert, stand, minuten, kaeufer, sprache] = teile;
+    const rolle = await rpc('bot_rolle', { p_chat: chat });
+    const s = sprache ?? rolle?.sprache ?? 'de';
+    const antworte = (text) => telegram('answerCallbackQuery', { callback_query_id: q.id, text });
+    if (sprache) {
+      await rpc('bot_sprache', { p_chat: chat, p_sprache: sprache });
+      await antworte(rolle?.sprache ? MENUE[s].spracheOk : MENUE[s].nichtVerbunden);
+      if (rolle?.sprache) { await zeigeBefehle(chat, rolle, s); await telegram('editMessageText', { chat_id: chat, message_id: q.message.message_id, text: MENUE[s].spracheOk }); }
+    } else if (tat) {
+      const b = await rpc('bot_stand', { p_chat: chat, p_stand: stand, p_tat: tat, p_wert: wert });
+      await antworte(b ? T[s].okStand : MENUE[s].nurStand);
+      if (b) await telegram('editMessageText', { chat_id: chat, message_id: q.message.message_id, ...standMenue(MENUE_ZU_TAT[tat], b, stand, s, rolle.staende.length > 1) });
+    } else {
+      const n = await rpc('bot_spaeter', { p_chat: chat, p_kaeufer: +kaeufer, p_minuten: +minuten });
+      const text = n === null ? MENUE[s].spaeterNein : n ? MENUE[s].spaeterOk(minuten) : MENUE[s].spaeterTeils;
+      await antworte(text);
+      await telegram('editMessageText', { chat_id: chat, message_id: q.message.message_id, text });
+      if (n) await verteile();
+    }
+    return true;
+  }
+
+  async function befehl(name, chat, rolle, s) {
+    const m = MENUE[s];
+    if (name === 'sprache') return schreibe(chat, m.sprache, { reply_markup: { inline_keyboard: [[{ text: 'Deutsch', callback_data: 'l:de' }, { text: 'English', callback_data: 'l:en' }]] } });
+    if (name === 'status' || name === 'verspaetet') {
+      const meine = await rpc('bot_kaeufer', { p_chat: chat }) ?? [];
+      if (!meine.length) return schreibe(chat, m.keineBestellung);
+      if (name === 'status') return schreibe(chat, meine.map((d) => kaeuferStatus(d, s)).join('\n\n').slice(0, 4000));
+      for (const d of meine.slice(0, 5)) await schreibe(chat, m.spaeterFrage(d.nummer), { reply_markup: spaeterKnoepfe(d, s) });
+      return null;
+    }
+    const staende = rolle?.staende ?? [];
+    if (!staende.length) return schreibe(chat, `${m.nurStand} ${SEITE}`);
+    const viele = staende.length > 1;
+    if (['pause', 'ausverkauft', 'geschlossen'].includes(name)) {
+      for (const stand of staende) {
+        const b = await rpc('bot_stand', { p_chat: chat, p_stand: stand });
+        if (b) { const { text, ...extra } = standMenue(name, b, stand, s, viele); await schreibe(chat, text, extra); }
+      }
+      return null;
+    }
+    for (const { stand, auftraege } of await rpc('bot_heute', { p_chat: chat }) ?? []) {
+      const kopf = viele ? `${stand}\n` : '';
+      if (name === 'heute') await schreibe(chat, kopf + uebersicht(auftraege, s));
+      else if (name === 'umsatz') await schreibe(chat, kopf + umsatz(auftraege, s, geld));
+      else {
+        const offen = auftraege.filter((a) => a.status !== 'problem' && a.positionen.some((p) => !p.status));
+        if (!offen.length) await schreibe(chat, kopf + m.nichtsOffen);
+        for (const a of offen.slice(0, 10)) {
+          const r = await schreibe(chat, kopf + bestelltext(a, s), { reply_markup: knoepfe(a, s) });
+          if (r.ok) await rpc('bot_merken', { p_chat: chat, p_auftrag: a.id, p_nachricht: r.result.message_id });
+        }
+        if (offen.length > 10) await schreibe(chat, kopf + m.weitere(offen.length - 10));
+      }
+    }
+    return null;
+  }
+
   async function update(u) {
     if (u.callback_query) {
       const q = u.callback_query;
+      if (await menueKnopf(q)) return;
       const s = q.from.language_code?.startsWith('de') === false ? 'en' : 'de';
       const [, tat, id, nummer] = /^([apfhnz]):([0-9a-f]{32})(?::(\d{1,6}))?$/.exec(q.data ?? '') ?? [];
       const chat = q.message?.chat.id;
@@ -236,20 +309,30 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     }
     const m = u.message;
     if (!m?.text) return;
-    const t = T[m.from?.language_code?.startsWith('de') === false ? 'en' : 'de'];
-    const [, befehl, rest] = /^\/(\w+)(?:@\w+)?(?:\s+(\S+))?/.exec(m.text) ?? [];
-    if (befehl === 'start' && rest) {
-      const stand = await rpc('bot_verbinden', { p_start: rest, p_chat: m.chat.id, p_sprache: t === T.en ? 'en' : 'de' });
-      await schreibe(m.chat.id, stand === null ? `${t.abgelaufen} ${SEITE}` : stand === 'voll' ? t.voll : `${stand === '_leitung' ? t.leitung : stand === '_kaeufer' ? t.kaeufer.verbunden : t.verbunden}\n\n${t.datenschutz}`);
-    } else if (befehl === 'heute' || befehl === 'today') {
-      const s = t === T.en ? 'en' : 'de';
-      const alle = await rpc('bot_heute', { p_chat: m.chat.id });
-      if (!alle.length) await schreibe(m.chat.id, `${t.hilfe} ${SEITE}`);
-      for (const x of alle) await schreibe(m.chat.id, `${alle.length > 1 ? `${x.stand}\n` : ''}${uebersicht(x.auftraege, s)}`);
-    } else if (befehl === 'stop') {
-      await rpc('bot_trennen', { p_chat: m.chat.id });
-      await schreibe(m.chat.id, t.getrennt);
-    } else if (befehl || m.chat.type === 'private') await schreibe(m.chat.id, `${t.hilfe} ${SEITE}\n\n${t.datenschutz}`);
+    const chat = m.chat.id;
+    const [, wort, rest] = /^\/(\w+)(?:@\w+)?(?:\s+(\S+))?/.exec(m.text) ?? [];
+    const vomHandy = m.from?.language_code?.startsWith('de') === false ? 'en' : 'de';
+    if (wort === 'start' && rest) {
+      const stand = await rpc('bot_verbinden', { p_start: rest, p_chat: chat, p_sprache: vomHandy });
+      const t = T[vomHandy];
+      await schreibe(chat, stand === null ? `${t.abgelaufen} ${SEITE}` : stand === 'voll' ? t.voll : `${stand === '_leitung' ? t.leitung : stand === '_kaeufer' ? t.kaeufer.verbunden : t.verbunden}\n\n${t.datenschutz}`);
+      if (stand !== null && stand !== 'voll') await zeigeBefehle(chat, await rpc('bot_rolle', { p_chat: chat }), vomHandy);
+      return;
+    }
+    const name = welcher(wort?.toLowerCase());
+    if (name === 'stop') {
+      await rpc('bot_trennen', { p_chat: chat });
+      await schreibe(chat, T[vomHandy].getrennt);
+      await telegram('deleteMyCommands', { scope: { type: 'chat', chat_id: chat } });
+      return;
+    }
+    if (!name && !wort && m.chat.type !== 'private') return;
+    const rolle = await rpc('bot_rolle', { p_chat: chat });
+    const s = rolle?.sprache ?? vomHandy;
+    if (name && name !== 'hilfe') { await befehl(name, chat, rolle, s); return; }
+    const verbunden = rolle && (rolle.staende.length || rolle.kaeufer || rolle.leitung);
+    await schreibe(chat, `${verbunden ? '' : `${T[s].hilfe} ${SEITE}\n\n`}${hilfe(rolle, s)}\n\n${T[s].datenschutz}`);
+    if (verbunden) await zeigeBefehle(chat, rolle, s);
   }
 
   // Beliebig oft aufrufbar: meldet den Webhook an und merkt sich den Namen des Bots für die Links.
@@ -258,7 +341,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     const ich = await telegram('getMe', {});
     if (!ich.ok) return { bot: null, fehler: 'Telegram lehnt den Token ab' };
     const w = await telegram('setWebhook', { url, secret_token: await webhookGeheimnis(token), allowed_updates: ['message', 'callback_query', 'my_chat_member'] });
-    await telegram('setMyCommands', { commands: [{ command: 'heute', description: 'Übersicht für heute / overview for today' }, { command: 'stop', description: 'Verbindung trennen / disconnect' }] });
+    for (const s of ['de', 'en']) await telegram('setMyCommands', { commands: befehle(null, s), ...(s === 'en' ? { language_code: 'en' } : {}) });
     for (const [sprache, kurz, lang] of [
       ['', 'Bestellungen für die Stände am Ostbahnhof', 'Dieser Bot meldet Ständen am Ostbahnhof neue Bestellungen. Zum Verbinden im Stand-Zugang auf „Einwilligen und verbinden“ tippen: ' + SEITE],
       ['en', 'Orders for the stalls at Ostbahnhof', 'This bot tells stalls at Ostbahnhof about new orders. To connect, tap “Agree and connect” in the stall login: ' + SEITE],
