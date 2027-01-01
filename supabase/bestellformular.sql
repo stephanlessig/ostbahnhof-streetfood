@@ -45,6 +45,23 @@ insert into public.streetfood_chats (chat, stand, sprache) select chat, 'demo-nu
 insert into public.streetfood_betrieb (stand, menue) values ('demo-nudelbar',
   '[{"id":"demo-nudelbar/nudeln/gleisnudeln","name":"Gleisnudeln"},{"id":"demo-nudelbar/nudeln/weichen-ramen","name":"Weichen-Ramen"},{"id":"demo-nudelbar/getraenke/eistee","name":"Eistee"}]');
 
+-- Bestellungen aus dem Formular stammen von echten Menschen. Der Demo-Stand ist für alle offen und darf deshalb ihren Link zur Statusseite nicht
+-- ausgeben („So sieht es der Käufer“ gibt es nur für den Testknopf).
+alter table public.streetfood_kaeufer add column formular boolean not null default false;
+create or replace function public.streetfood_kanaele_laden(p_code text) returns jsonb
+language sql stable security definer set search_path = '' as $$
+  select jsonb_build_object('bot', b.name, 'mailMoeglich', b.mail and s.stand <> 'demo-stand',
+    'telegramAn', coalesce(k.telegram_an, true), 'chats', (select count(*) from public.streetfood_chats c where c.stand = s.stand),
+    'mail', k.mail, 'mailAn', coalesce(k.mail_an, false), 'mailOk', coalesce(k.mail_ok, false),
+    'auftraege', coalesce((select jsonb_agg(jsonb_build_object('id', a.id, 'abholung', a.abholung, 'positionen', a.positionen, 'test', a.test,
+        'status', a.status, 'zurueck', a.zuletzt is not null, 'links', case when a.test then (select jsonb_object_agg(x.id, x.code)
+          from jsonb_array_elements(a.positionen) p join public.streetfood_kaeufer x on x.id = (p->>'kaeufer')::bigint and x.test and not x.formular) end) order by a.angelegt desc, a.abholung_um)
+      from (select * from public.streetfood_auftraege where stand = s.stand order by angelegt desc, abholung_um limit 20) a), '[]'::jsonb))
+  from (select public.streetfood_stand_von(p_code) as stand) s cross join public.streetfood_bot b
+  left join public.streetfood_kanaele k on k.stand = s.stand
+  where s.stand is not null
+$$;
+
 -- p_teile: [{ "stand", "abholung": "12:15", "posten": { "<key>": anzahl } }]
 -- Antwort: { nummer, code } oder { fehler }: pause:<stand>, zu:<stand>, ausverkauft:<id>, zeit, voll, falsch
 create function public.streetfood_testbestellung(p_seite text, p_name text, p_teile jsonb) returns jsonb
@@ -75,7 +92,7 @@ begin
   exception when raise_exception then
     return jsonb_build_object('fehler', sqlerrm);
   end;
-  update public.streetfood_kaeufer set name = nullif(left(btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), 30), '') where code = r->>'code';
+  update public.streetfood_kaeufer set formular = true, name = nullif(left(btrim(regexp_replace(coalesce(p_name, ''), '\s+', ' ', 'g')), 30), '') where code = r->>'code';
   return r;
 end $$;
 revoke execute on function public.streetfood_testbestellung(text, text, jsonb) from public, authenticated, service_role;

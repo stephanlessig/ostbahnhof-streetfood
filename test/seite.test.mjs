@@ -232,3 +232,9 @@ test('Abholzeiten: frühestens in 15 Minuten, nie nach Mitternacht', () => {
   assert.deepEqual(abholzeiten(1419), ['23:55']);
   assert.deepEqual(abholzeiten(1430), []);
 });
+
+test('Stand-Zugang gibt den Link zur Statusseite nie für Bestellungen aus dem Formular heraus', async () => {
+  const sql = await readFile('supabase/bestellformular.sql', 'utf8');
+  assert.match(sql, /x\.test and not x\.formular\) end/);
+  assert.match(sql, /set formular = true, name = /);
+});
