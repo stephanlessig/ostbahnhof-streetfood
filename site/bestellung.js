@@ -111,7 +111,7 @@ export function baueBestellung(k) {
   function teil(t) {
     const s = k.standVon(t.stand);
     const cent = summe(t.gerichte);
-    return `<li class="${t.stufe === 'fertig' ? 'fertig' : ''}"><h2>${esc(nameVon(t))}</h2><p><b>${stufe(t)}</b></p>${ablauf(t)}
+    return `<li class="${t.stufe === 'fertig' ? 'fertig' : ''}"><h2>${esc(nameVon(t))}</h2><p><b>${stufe(t)}</b></p>${t.status === 'problem' && t.problem ? `<p>${L('Nachricht vom Stand', 'Message from the stall')}: ${esc(t.problem)}</p>` : ''}${ablauf(t)}
       <p>${L(`Abholung um ${esc(t.abholung)} Uhr`, `Pick-up at ${esc(t.abholung)}`)}</p>
       <p class="klein">${t.gerichte.map((g) => `${esc(g.anzahl)} × ${esc(g.name)}${g.cent == null ? '' : ` ${euro(g.anzahl * g.cent)}`}`).join('<br>')}${cent === null ? '' : `<br>${L('Am Stand zu zahlen', 'To pay at the stall')}: ${euro(cent)}`}</p>${s ? `<p class="klein"><a href="#/stand/${esc(s.id)}">${L('Zum Stand und zur Karte', 'Stall details and map')}</a></p>` : ''}</li>`;
   }
