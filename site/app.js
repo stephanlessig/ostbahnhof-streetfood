@@ -192,7 +192,7 @@ function uebersicht() {
   setzeTageszeit();
   const da = modell.staende.filter((s) => !s.zuPruefen);
   const offen = da.filter((s) => statusVon(s).art === 'offen').length;
-  app.innerHTML = `<header class="held">${szene()}<div class="breite"><h1><img class="logo" src="logo/${document.documentElement.dataset.zeit === 'nacht' ? 'dunkel' : 'hell'}.svg" alt="Ostbahnhof Streetfood" width="484" height="136"></h1>
+  app.innerHTML = `<header class="held">${szene()}<div class="breite"><h1><img class="logo" src="logo/${document.documentElement.dataset.zeit === 'nacht' ? 'dunkel' : 'hell'}.svg" alt="Ostbahnhof Streetfood" width="440" height="276"></h1>
       <p>${da.length} ${L('Stände', 'stalls')}, ${offen ? L(`${offen} davon jetzt geöffnet`, `${offen} open now`) : L('gerade alle geschlossen', 'all closed right now')}</p></div></header>
     ${nav('')}
     <main class="breite">
