@@ -113,7 +113,7 @@ Consent can be withdrawn at any time for the future: with “Disconnect all” i
 
 On request, we send a stall a copy of every order by email. The email contains the same order details as the Telegram message, including the first name or nickname. For this we store the address, whether it has been confirmed and whether the copy is switched on. To confirm the address, we send a code that is valid for one hour. To prevent codes being sent in bulk, we also store the time and number of codes sent and of attempts to enter them. We delete an address that is not confirmed after one day.
 
-Emails are sent by Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) as our processor (Art. 28 GDPR). Resend processes data mainly in the USA and states that it is certified under the EU-U.S. Data Privacy Framework. The European Commission's standard contractual clauses also apply. See the [Resend privacy policy](https://resend.com/legal/privacy-policy) for details.
+Emails are sent by Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) as our processor (Art. 28 GDPR). Resend processes data mainly in the USA and states that it is certified under the EU-U.S. Data Privacy Framework. The European Commission's standard contractual clauses also apply. Resend states that it keeps sent emails, including the address, for 30 days. See the [Resend privacy policy](https://resend.com/legal/privacy-policy) for details.
 
 The legal basis is consent (Art. 6(1)(a) GDPR). It can be withdrawn at any time for the future. “Delete address” in the stall login removes the address from our database immediately.
 
@@ -125,6 +125,10 @@ On request, we let you know when a stall accepts the order, the food is ready or
 
 - **Telegram:** We store your chat ID and the language and send you the order number, stall, pick-up time, status and the link to the status page. What is said about Telegram above, including transfers to other countries, also applies here. You can also withdraw by sending /stop in the chat.
 - **Browser notification:** For this, your browser sets up a small background program (service worker) and a delivery address with its maker's service, for example Google, Apple, Mozilla or Microsoft. This only happens with your consent (§ 25(1) TDDDG). We store the delivery address, the related keys and the language. The notification with order number, stall and status is encrypted, so the service cannot read its content. It does learn when we send something to your device. The maker processes this data under its own responsibility, including in the USA. If it is not certified under the EU-U.S. Data Privacy Framework, your consent also covers this transfer (Art. 49(1)(a) GDPR). Public authorities there may access data more easily, and rights may be harder to enforce. ‘Switch off’ on the status page ends notifications for all orders on this device and removes the delivery address and the background program.
+
+- **Confirmation by email:** If you enter your address, we send you exactly one email with the order number, stalls, dishes, prices, pick-up time and the link to the status page. It is sent by Resend as described above, including in the USA. We delete the address from our database after sending, at the latest after one hour. Resend keeps the email for 30 days. We cannot recall an email once it has been sent. To keep it to one email and prevent anyone from flooding other people's inboxes, we keep the time the email was requested until the order is deleted. The legal basis for this is Art. 6(1)(f) GDPR; our legitimate interest is preventing misuse.
+
+“Add to calendar” makes your browser create a calendar file on your device. Nothing is sent to us.
 
 ## 8. Links to other providers
 

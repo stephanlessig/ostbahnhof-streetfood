@@ -1,4 +1,4 @@
-// Statusseite für Käufer: Nummer, Stand der Bestellung je Stand und Mitteilungen per Telegram oder Browser.
+// Bestätigung und Status für Käufer unter einem Link: Nummer, Ablauf je Stand, Kalender, E-Mail und Mitteilungen.
 import { rufe } from './server.js';
 import { euro, L, sprache } from './sprache.js';
 
@@ -58,12 +58,47 @@ export function baueBestellung(k) {
         : t.status === 'angenommen' ? L('Angenommen, wird zubereitet', 'Accepted, being prepared') : L('Wartet auf den Stand', 'Waiting for the stall');
   const summe = (g) => g.some((x) => x.cent == null) ? null : g.reduce((n, x) => n + x.anzahl * x.cent, 0);
 
+  const schritte = () => [L('Bestellt', 'Ordered'), L('Angenommen', 'Accepted'), L('Fertig', 'Ready'), L('Abgeholt', 'Picked up')];
+  function ablauf(t) {
+    if (t.status === 'problem' || t.stufe === 'nicht_da') return '';
+    const weit = t.stufe === 'abgeholt' ? 3 : t.stufe === 'fertig' ? 2 : t.status === 'angenommen' ? 1 : 0;
+    return `<ol class="ablauf">${schritte().map((n, i) => `<li class="${i <= weit ? 'war' : ''}" ${i === weit ? 'aria-current="step"' : ''}>${n}</li>`).join('')}</ol>`;
+  }
+
+  // Ein Termin je Abholzeit, mit Erinnerung 10 Minuten vorher.
+  function kalender() {
+    const z = (t) => new Date(t).toISOString().replace(/[-:]|\.\d+/g, '');
+    const text = (s) => String(s).replace(/([\\;,])/g, '\\$1').replace(/\s+/g, ' ');
+    const zeilen = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Ostbahnhof Streetfood//DE', ...[...new Set(d.teile.map((t) => t.um))].flatMap((um, i) => {
+      const hier = d.teile.filter((t) => t.um === um);
+      return ['BEGIN:VEVENT', `UID:${code.slice(0, 8)}-${i}@ostbahnhofstreetfood.de`, `DTSTAMP:${z(Date.now())}`, `DTSTART:${z(um)}`, `DTEND:${z(Date.parse(um) + 15 * 60_000)}`,
+        `SUMMARY:${text(`${L('Essen abholen', 'Pick up food')}, ${L('Nr.', 'no.')} ${d.nummer}: ${hier.map(nameVon).join(' + ')}`)}`,
+        `LOCATION:${text('Hermann-Stöhr-Platz, 10243 Berlin')}`, `URL:${k.adresse(`#/bestellung/${code}`)}`,
+        'BEGIN:VALARM', 'ACTION:DISPLAY', `DESCRIPTION:${text(L('Essen abholen', 'Pick up food'))}`, 'TRIGGER:-PT10M', 'END:VALARM', 'END:VEVENT'];
+    }), 'END:VCALENDAR'];
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([`${zeilen.join('\r\n')}\r\n`], { type: 'text/calendar' }));
+    a.download = `bestellung-${d.nummer}.ics`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
+  }
+
+  function mail() {
+    const kopf = `<h3>${L('Bestätigung per E-Mail', 'Confirmation by email')}</h3>`;
+    if (d.mailWeg) return `${kopf}<p>${L('Die E-Mail ist angefordert. Kommt nichts an, sieh im Spam-Ordner nach.', 'The email has been requested. If nothing arrives, check your spam folder.')}</p>`;
+    if (!d.mailMoeglich) return d.test ? `${kopf}<p class="klein">${L('Der E-Mail-Versand ist noch nicht eingerichtet.', 'Sending emails is not set up yet.')}</p>` : '';
+    return `${kopf}<form class="formular" id="kaeufer-mail"><label>${L('E-Mail-Adresse (freiwillig)', 'Email address (optional)')}<input type="email" name="mail" maxlength="200" autocomplete="email" required></label>
+      <p class="klein">${L('Du bekommst genau eine E-Mail mit Nummer, Bestellung und Link. Prüfe die Adresse: Wer die E-Mail bekommt, sieht über den Link deine Bestellung. Den Versand übernimmt Resend in den USA und speichert die E-Mail 30 Tage. Wir löschen die Adresse nach dem Versand, spätestens nach einer Stunde. Mit dem Absenden willigst du darin ein.', 'You will get exactly one email with your number, order and link. Check the address: anyone who gets the email can see your order through the link. It is sent by Resend in the USA, which keeps the email for 30 days. We delete the address after sending, at the latest after one hour. By sending this form you consent to this.')}${datenschutz()}</p>
+      <button class="knopf hell">${L('Bestätigung schicken', 'Send confirmation')}</button></form>`;
+  }
+
+  const nameVon = (t) => k.standVon(t.stand)?.anzeigename ?? t.stand_name ?? t.stand;
   function teil(t) {
     const s = k.standVon(t.stand);
     const cent = summe(t.gerichte);
-    return `<li class="${t.stufe === 'fertig' ? 'fertig' : ''}"><h2>${esc(s?.anzeigename ?? t.stand_name ?? t.stand)}</h2><p><b>${stufe(t)}</b></p>
+    return `<li class="${t.stufe === 'fertig' ? 'fertig' : ''}"><h2>${esc(nameVon(t))}</h2><p><b>${stufe(t)}</b></p>${ablauf(t)}
       <p>${L(`Abholung um ${esc(t.abholung)} Uhr`, `Pick-up at ${esc(t.abholung)}`)}</p>
-      <p class="klein">${t.gerichte.map((g) => `${esc(g.anzahl)} × ${esc(g.name)}${g.cent == null ? '' : ` ${euro(g.anzahl * g.cent)}`}`).join('<br>')}${cent === null ? '' : `<br>${L('Am Stand zu zahlen', 'To pay at the stall')}: ${euro(cent)}`}</p></li>`;
+      <p class="klein">${t.gerichte.map((g) => `${esc(g.anzahl)} × ${esc(g.name)}${g.cent == null ? '' : ` ${euro(g.anzahl * g.cent)}`}`).join('<br>')}${cent === null ? '' : `<br>${L('Am Stand zu zahlen', 'To pay at the stall')}: ${euro(cent)}`}</p>${s ? `<p class="klein"><a href="#/stand/${esc(s.id)}">${L('Zum Stand und zur Karte', 'Stall details and map')}</a></p>` : ''}</li>`;
   }
 
   function telegram() {
@@ -84,12 +119,28 @@ export function baueBestellung(k) {
   }
 
   function male() {
-    ort().innerHTML = `<p class="nummer"><small>${L('Deine Nummer', 'Your number')}</small> <b>${esc(d.nummer)}</b>${d.name ? ` ${esc(d.name)}` : ''}</p>
+    const frisch = d.teile.every((t) => t.status === 'offen' && !t.stufe);
+    const cent = summe(d.teile.flatMap((t) => t.gerichte));
+    // Was gerade ins Feld getippt wird, soll eine Aktualisierung überstehen.
+    const feld = ort().querySelector('#kaeufer-mail input');
+    const tippt = feld && { wert: feld.value, aktiv: document.activeElement === feld };
+    ort().innerHTML = `${frisch ? `<h2>${L('Danke, deine Bestellung ist angekommen', 'Thank you, we have received your order')}</h2>` : ''}<p class="nummer"><small>${L('Deine Nummer', 'Your number')}</small> <b>${esc(d.nummer)}</b>${d.name ? ` ${esc(d.name)}` : ''}</p>
       ${d.test ? `<p class="achtung">${L('Das ist eine Testbestellung mit erfundenen Angaben.', 'This is a test order with made-up details.')}</p>` : ''}
       <p>${L('Nenne diese Nummer am Stand. Diese Seite aktualisiert sich von selbst, du findest sie jederzeit über denselben Link.', 'Give this number at the stall. This page updates itself, and you can return to it with the same link at any time.')}</p>
+      <p class="taten"><button type="button" class="knopf hell" data-tun="bestellung-kalender">${L('In den Kalender', 'Add to calendar')}</button><button type="button" class="knopf hell" data-tun="bestellung-teilen">${L('Link teilen', 'Share link')}</button></p>
+      <p class="klein">${L('Wer den Link hat, sieht deine Bestellung.', 'Anyone who has the link can see your order.')}</p>
       <ul class="auftraege">${d.teile.map(teil).join('')}</ul>
+      ${d.teile.length > 1 && cent !== null ? `<p class="gesamt"><b>${L('Zusammen', 'Total')}: ${euro(cent)}</b><br>${L('Du zahlst an jedem Stand einzeln.', 'You pay at each stall separately.')}</p>` : ''}
+      <p class="klein">${L('Du möchtest etwas ändern oder kannst nicht kommen? Sag bitte direkt am Stand Bescheid.', 'Want to change something or cannot make it? Please tell the stall directly.')}</p>
       <h2>${L('Bescheid bekommen', 'Get notified')}</h2><p>${L('Wir melden uns, wenn ein Stand annimmt, dein Essen fertig ist oder es ein Problem gibt.', 'We will let you know when a stall accepts, your food is ready or there is a problem.')}</p>
-      <p class="meldung" role="status"></p>${telegram()}${browser()}`;
+      <p class="meldung" role="status"></p>${telegram()}${browser()}${mail()}`;
+    const neu = ort().querySelector('#kaeufer-mail input');
+    if (neu && tippt) { neu.value = tippt.wert; if (tippt.aktiv) neu.focus(); }
+    ort().querySelector('#kaeufer-mail')?.addEventListener('submit', (e) => tue(async () => {
+      const r = await rufe('kaeufer_mail', { p_code: code, p_mail: new FormData(e.target).get('mail').trim(), p_sprache: sprache });
+      return r === 'ok' ? L('Die E-Mail ist unterwegs', 'The email is on its way') : r === 'falsch' ? L('Bitte prüfe die Adresse', 'Please check the address')
+        : r === 'schon' ? L('Die E-Mail wurde schon angefordert', 'The email was already requested') : L('Heute können wir keine weiteren E-Mails schicken', 'We cannot send any more emails today');
+    }));
   }
 
   async function tue(was) {
@@ -110,6 +161,8 @@ export function baueBestellung(k) {
   }
 
   const aktionen = {
+    'bestellung-kalender': kalender,
+    'bestellung-teilen': () => k.teile(L('Meine Bestellung', 'My order'), `${L('Bestellung Nr.', 'Order no.')} ${d.nummer}`, k.adresse(`#/bestellung/${code}`)),
     'kaeufer-tg': () => tue(async () => { link = await rufe('kaeufer_telegram', { p_code: code }); if (!link) return L('Bitte in 15 Minuten noch einmal versuchen', 'Please try again in 15 minutes'); }),
     'kaeufer-tg-aus': () => tue(async () => { await rufe('kaeufer_aus', { p_code: code, p_kanal: 'telegram' }); return L('Telegram ist aus', 'Telegram is off'); }),
     'kaeufer-push': () => tue(einschalten),

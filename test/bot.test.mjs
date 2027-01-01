@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createDecipheriv, hkdfSync } from 'node:crypto';
-import { baueBot, bestelltext, knoepfe, uebersicht, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
+import { baueBot, bestaetigung, bestelltext, knoepfe, uebersicht, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
 import { ausB64, b64, neuesPaar, sendePush } from '../supabase/functions/streetfood-bot/push.js';
 
 const id = 'a'.repeat(32);
@@ -97,4 +97,19 @@ test('Erinnerung ist sofort als solche erkennbar und bleibt nach der Antwort ver
   const a = { id: 'x', abholung: '12:15', test: true, status: 'offen', erinnert: '2027-01-01T11:00:00Z', positionen: [{ nummer: 1, gerichte: [{ name: 'A', anzahl: 1 }] }] };
   assert.match(bestelltext(a, 'de', 'erinnerung'), /^⏰ ERINNERUNG/);
   assert.match(bestelltext({ ...a, status: 'angenommen', beantwortet: '2027-01-01T11:03:00Z' }), /⏰ Erinnerung kam um 12:00 Uhr\n✅ Angenommen um 12:03 Uhr$/);
+});
+
+test('Bei nur einer Bestellung entfällt „Insgesamt“', () => {
+  const p = (nummer) => ({ nummer, gerichte: [{ name: 'A', anzahl: 2, cent: 350 }] });
+  const a = { id: 'x', abholung: '12:15', status: 'offen', positionen: [p(1)] };
+  assert.doesNotMatch(bestelltext(a), /Insgesamt/);
+  assert.match(bestelltext({ ...a, positionen: [p(1), p(2)] }), /Insgesamt:\n4 × A/);
+});
+
+test('Bestätigung per E-Mail nennt Nummer, Summe je Stand und Link, aber keinen Namen', () => {
+  const { betreff, text } = bestaetigung({ sprache: 'de', nummer: 41, name: 'Lena', code: 'c0de', teile: [{ stand: 'b', stand_name: 'Stand B', abholung: '12:15', gerichte: [{ name: 'Tee', anzahl: 2, cent: 250 }] }] });
+  assert.equal(betreff, 'Deine Bestellung, Nr. 41');
+  assert.match(text, /Stand B, Abholung um 12:15 Uhr\n2 × Tee, 5,00 €\nAm Stand zu zahlen: 5,00 €/);
+  assert.match(text, /#\/bestellung\/c0de/);
+  assert.doesNotMatch(text, /Lena/);
 });

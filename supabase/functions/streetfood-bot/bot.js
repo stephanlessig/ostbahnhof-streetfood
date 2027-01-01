@@ -66,7 +66,8 @@ export function bestelltext(a, s = 'de', art = 'neu') {
   const t = T[s];
   // Der Anlass steht zuerst, sonst sieht die Erinnerung in der Vorschau aus wie die Bestellung selbst.
   const kopf = [art === 'erinnerung' && a.status === 'offen' && t.erinnerung, art === 'vorab' && t.vorab, a.test && t.test, titel(a, s)].filter(Boolean).join('\n');
-  const gesamt = `${t.gesamt}:\n${zaehle(a.positionen)}`;
+  // Bei einer einzigen Bestellung stünde unter „Insgesamt“ dasselbe noch einmal.
+  const gesamt = a.positionen.length > 1 ? `${t.gesamt}:\n${zaehle(a.positionen)}\n\n` : '';
   const einzeln = a.positionen.map((p) => {
     const cent = summe(p.gerichte);
     return [`${t.nummer} ${p.nummer}${p.name ? `, ${p.name}` : ''}${p.status ? `: ${t.stand[p.status]}` : ''}`,
@@ -75,9 +76,28 @@ export function bestelltext(a, s = 'de', art = 'neu') {
   }).join('\n\n');
   // Nach der Antwort werden beide Nachrichten gleich, diese Zeile hält fest, dass erinnert wurde.
   const ende = a.status === 'offen' ? '' : `\n\n${a.erinnert ? `${t.erinnert(uhr(a.erinnert))}\n` : ''}${t[a.status](uhr(a.beantwortet))}`;
-  const text = `${kopf}\n\n${gesamt}\n\n${einzeln}${ende}`;
+  const text = `${kopf}\n\n${gesamt}${einzeln}${ende}`;
   // Telegram nimmt höchstens 4096 Zeichen.
-  return text.length <= 4000 ? text : `${`${kopf}\n\n${gesamt}`.slice(0, 3700)}\n\n${t.lang} ${SEITE}${ende}`;
+  return text.length <= 4000 ? text : `${`${kopf}\n\n${gesamt}`.trim().slice(0, 3700)}\n\n${t.lang} ${SEITE}${ende}`;
+}
+
+// Bestätigung für den Käufer. Ohne Namen, weil die Adresse ungeprüft ist.
+export function bestaetigung(d) {
+  const en = d.sprache === 'en', s = d.sprache;
+  const teile = d.teile.map((x) => {
+    const cent = summe(x.gerichte);
+    return [`${x.stand_name ?? x.stand}, ${en ? `pick-up at ${x.abholung}` : `Abholung um ${x.abholung} Uhr`}`,
+      ...x.gerichte.map((g) => `${g.anzahl} × ${g.name}${g.cent == null ? '' : `, ${geld(g.anzahl * g.cent, s)}`}`),
+      cent !== null && `${en ? 'To pay at the stall' : 'Am Stand zu zahlen'}: ${geld(cent, s)}`].filter(Boolean).join('\n');
+  }).join('\n\n');
+  return {
+    betreff: `${d.test ? 'TEST: ' : ''}${en ? `Your order, no. ${d.nummer}` : `Deine Bestellung, Nr. ${d.nummer}`}`,
+    text: [d.test && (en ? 'This is a test order with made-up details.' : 'Das ist eine Testbestellung mit erfundenen Angaben.'),
+      en ? `Your number is ${d.nummer}. Give it at every stall.` : `Deine Nummer ist ${d.nummer}. Nenne sie an jedem Stand.`, teile,
+      `${en ? 'Current status' : 'Aktueller Status'}: https://ostbahnhofstreetfood.de/#/bestellung/${d.code}`,
+      en ? 'This is the only email about this order. If you did not order anything, someone mistyped their address. You can ignore this email.\nPrivacy: https://ostbahnhofstreetfood.de/datenschutz.en.html'
+        : 'Zu dieser Bestellung kommt keine weitere E-Mail. Falls du nichts bestellt hast, hat sich jemand bei der Adresse vertippt. Dann kannst du diese E-Mail ignorieren.\nDatenschutz: https://ostbahnhofstreetfood.de/datenschutz.html'].filter(Boolean).join('\n\n'),
+  };
 }
 
 export function uebersicht(auftraege, s = 'de') {
@@ -152,6 +172,10 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
       if (x.art === 'mailcode') {
         return [await sendeMail(x.id, x.ziel, `${x.inhalt} ist dein Code / is your code`,
           `Dein Code für die E-Mail-Kopie deiner Bestellungen: ${x.inhalt}\nGib ihn im Stand-Zugang ein. Er gilt eine Stunde.\nWenn du das nicht warst, ignoriere diese E-Mail.\n\nYour code for email copies of your orders: ${x.inhalt}\nEnter it in the stall login. It is valid for one hour.\nIf this was not you, ignore this email.`)];
+      }
+      if (x.art === 'kaeufermail') {
+        const { betreff, text } = bestaetigung(JSON.parse(x.inhalt));
+        return [await sendeMail(x.id, x.ziel, betreff, text)];
       }
       return [await sendeMail(x.id, x.ziel, `${a.test ? 'TEST: ' : ''}${titel(a, 'de')}`,
         `${bestelltext(a, 'de', x.art)}\n\nAnnehmen oder Problem melden: ${SEITE}`)];
