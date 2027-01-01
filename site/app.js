@@ -1,6 +1,7 @@
 import { schluesselAus, saltAus, entschluesseln } from './krypto.js';
 import { baueModell, berlinJetzt, entpacke, lageplan, oeffnung, packe, suche, TAGE, tagname, vorschlaege, zettel, zettelKey } from './modell.js';
-import { demo, demoEnglisch, DEMO_ID } from './demo.js';
+import { demo, demo2, demoEnglisch, DEMO_ID } from './demo.js';
+import { baueBestellen } from './bestellen.js';
 import { baueRunden } from './runden.js';
 import { rufe } from './server.js';
 import { baueZugang } from './zugang.js';
@@ -74,16 +75,16 @@ const merkeLive = () => speicher.setze('live', speicher.lies('offline') ? live :
 let liveVon = 0;
 function baue() {
   modell = baueModell(roh, live);
-  [modell.demo] = baueModell({ ...roh, staende: [demo], en: demoEnglisch }, live).staende;
+  modell.demos = [demo, demo2].map((s) => baueModell({ ...roh, staende: [s], en: demoEnglisch }, live).staende[0]);
 }
-const standVon = (id) => id === DEMO_ID ? modell.demo : modell.staende.find((s) => s.id === id);
+const standVon = (id) => [...modell.demos, ...modell.staende].find((s) => s.id === id);
 function setzeLive(id, wert) {
   if (wert) live[id] = wert; else delete live[id];
   merkeLive();
   baue();
 }
-async function holeLive() {
-  if (!roh?.zugang || Date.now() - liveVon < 120_000) return;
+async function holeLive(sofort) {
+  if (!roh?.zugang || (!sofort && Date.now() - liveVon < 120_000)) return;
   liveVon = Date.now();
   let neu;
   try { neu = await rufe('live', { p_seite: roh.zugang.seite }); } catch { return; }
@@ -92,7 +93,8 @@ async function holeLive() {
   merkeLive();
   baue();
   // Nur Seiten neu zeichnen, auf denen dabei nichts Eingegebenes und keine Karte verloren geht.
-  if (!/^#\/(karte|zugang|runde|heute|bestellung)/.test(location.hash) && !document.activeElement?.matches('input')) { const y = scrollY; zeige(); scrollTo(0, y); }
+  if (location.hash === '#/bestellen') bestellen.auffrischen();
+  else if (!/^#\/(karte|zugang|runde|heute|bestellung)/.test(location.hash) && !document.activeElement?.matches('input')) { const y = scrollY; zeige(); scrollTo(0, y); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) holeLive(); });
 
@@ -183,7 +185,7 @@ const nav = (jetzt) => `<nav class="nav" aria-label="${L('Hauptmenü', 'Main men
 const chip = (id, text, an) => `<label class="chip"><input type="checkbox" id="${id}" ${an ? 'checked' : ''}><span>${text}</span></label>`;
 
 const fuss = () => `<footer><div class="breite"><p>${L(`Daten vom ${esc(datum(modell.stand))}, noch nicht mit den Ständen abgestimmt. Alle Angaben ohne Gewähr.`, `Data from ${esc(datum(modell.stand))}, not yet confirmed with the stalls. No guarantee of accuracy.`)}</p>
-  <p><a href="#/zugang">${L('Für Stände', 'For stalls')}</a> <a href="#/bilder">${L('Bildnachweise', 'Photo credits')}</a> <a href="#/app">${L('App fürs Handy', 'Phone app')}</a> <button type="button" data-tun="sperren">${L('Seite sperren', 'Lock site')}</button></p></div></footer>`;
+  <p><a href="#/zugang">${L('Für Stände', 'For stalls')}</a> ${roh.zugang ? `<a href="#/bestellen">${L('Bestellen testen', 'Try ordering')}</a> ` : ''}<a href="#/bilder">${L('Bildnachweise', 'Photo credits')}</a> <a href="#/app">${L('App fürs Handy', 'Phone app')}</a> <button type="button" data-tun="sperren">${L('Seite sperren', 'Lock site')}</button></p></div></footer>`;
 
 let hinweisUhr;
 function hinweis(text) {
@@ -463,7 +465,7 @@ function zettelSeite(geteilt) {
       <div class="gesamt"><p>${z.unvollstaendig ? L('Zusammen mindestens', 'Total at least') : L('Zusammen', 'Total')} <b>${euro(z.summe)}</b></p>
       <p class="taten">${fremd ? `<button type="button" class="knopf" data-tun="uebernehmen">${L('Zu meinem Merkzettel hinzufügen', 'Add to my shortlist')}</button>`
         : `<button type="button" class="knopf" data-tun="zettel-teilen">${icon('teilen')}${L('Teilen', 'Share')}</button><a class="knopf hell" href="#/runde">${icon('runde')}${L('Büro-Runde', 'Office round')}</a><button type="button" class="knopf hell" data-tun="zettel-leeren">${L('Leeren', 'Clear')}</button>`}</p>
-      <p class="klein">${L('Das ist noch keine Bestellung. Die Preise sind Richtwerte, am Stand können andere gelten.', 'This is not an order yet. Prices are a guide, the stall may charge differently.')}</p></div>`
+      <p class="klein">${L('Das ist noch keine Bestellung. Die Preise sind Richtwerte, am Stand können andere gelten.', 'This is not an order yet. Prices are a guide, the stall may charge differently.')}${roh.zugang && !fremd ? ` <a href="#/bestellen">${L('Bestellen mit erfundenen Ständen ausprobieren', 'Try ordering with made-up stalls')}</a>` : ''}</p></div>`
     : `<div class="leer gross">${zeichnung('topf')}<p>${fremd ? L('Dieser geteilte Merkzettel ist leer oder nicht lesbar.', 'This shared shortlist is empty or cannot be read.') : L('Sammle Gerichte von mehreren Ständen mit dem Plus. Hier siehst du dann, was es zusammen kostet.', 'Collect dishes from several stalls with the plus button. You will then see here what they cost together.')}</p><p><a class="knopf" href="#/gerichte">${L('Gerichte ansehen', 'Browse dishes')}</a></p></div>`;
   app.innerHTML = `${kopf(fremd ? L('Geteilter Merkzettel', 'Shared shortlist') : L('Merkzettel', 'Shortlist'), L('Gerichte von mehreren Ständen, zusammengerechnet', 'Dishes from several stalls, added up'))}${nav('zettel')}<main class="breite schmal">${inhalt}</main>${fuss()}`;
 }
@@ -630,12 +632,13 @@ function sicher(el) {
   return false;
 }
 const bausteine = {
-  app, esc, speicher, icon, kopf, nav, fuss, hinweis, datenschutz, teile, adresse, sicher, anrufen, punkt, statusText, original, zettelAnsicht, standVon, setzeLive,
-  modell: () => modell, eintraege: () => eintraege, zugang: () => roh.zugang ?? {},
+  app, esc, speicher, icon, kopf, nav, fuss, hinweis, datenschutz, teile, adresse, sicher, anrufen, punkt, statusText, original, zettelAnsicht, standVon, setzeLive, holeLive,
+  modell: () => modell, demos: () => modell.demos, eintraege: () => eintraege, zugang: () => roh.zugang ?? {},
 };
 const runden = baueRunden(bausteine);
 const zugang = baueZugang(bausteine);
 const bestellung = baueBestellung(bausteine);
+const bestellen = baueBestellen(bausteine);
 
 /* App auf dem Startbildschirm */
 
@@ -700,7 +703,7 @@ async function installiere() {
 }
 
 const AKTIONEN = {
-  ...runden.aktionen, ...zugang.aktionen, ...bestellung.aktionen,
+  ...runden.aktionen, ...zugang.aktionen, ...bestellung.aktionen, ...bestellen.aktionen,
   app: installiere,
   'heute-nochmal': () => heuteErgebnis(),
   async sperren() {
@@ -767,6 +770,7 @@ function zeige() {
   else if (seite === 'runde') { runden.seite(arg); titel = L('Büro-Runde', 'Office round'); }
   else if (seite === 'app') { appSeite(); titel = L('App fürs Handy', 'Phone app'); }
   else if (seite === 'zugang') { zugang.seite(arg); titel = L('Stand-Zugang', 'Stall login'); }
+  else if (seite === 'bestellen') { bestellen.seite(); holeLive(); titel = L('Bestellen (Test)', 'Order (test)'); }
   else if (seite === 'bestellung') { bestellung.seite(arg); titel = L('Deine Bestellung', 'Your order'); }
   else if (seite === 'bilder') { bilderSeite(); titel = L('Bildnachweise', 'Photo credits'); }
   else if (seite === 'karte') { if (arg) kartenStand = modell.staende.find((s) => s.id === arg)?.id ?? null; kartenSeite(); titel = L('Karte', 'Map'); }

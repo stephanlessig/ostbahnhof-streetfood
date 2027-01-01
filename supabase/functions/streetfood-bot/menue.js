@@ -53,9 +53,11 @@ const tagVon = (t) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berli
 const plus = (tag, n) => new Date(Date.parse(`${tag}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
 
 // b: Antwort von streetfood_bot_stand. Die Knöpfe nennen den Zielzustand, dadurch schadet ein alter Knopf nicht.
+// „demo-stand“ wird zu „Demo Stand“.
+export const standTitel = (id) => id.replace(/-/g, ' ').replace(/(^| )[a-z]/g, (x) => x.toUpperCase());
 export function standMenue(was, b, stand, s, mitName = false) {
   const t = MENUE[s];
-  const kopf = mitName ? `${stand}\n` : '';
+  const kopf = mitName ? `${standTitel(stand)}\n` : '';
   const knopf = (text, tat, wert) => ({ text, callback_data: `m:${tat}:${wert}:${stand}` });
   if (was === 'pause') {
     return { text: kopf + (b.pauseBis ? t.pauseAn(uhr(b.pauseBis)) : t.pauseFrage),

@@ -97,7 +97,7 @@ delete from streetfood_betrieb where stand = '<stand-id>';
 
 ## Bestellungen an die Stände: Telegram und E-Mail
 
-Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Ein Bestellsystem gibt es noch nicht, bis dahin verschickt der Testknopf erfundene Bestellungen. `supabase/bestellwege.sql` enthält Auswahl, Warteschlange und Regeln, `supabase/functions/streetfood-bot/` den Versand und die Antworten.
+Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Echte Bestellungen gibt es noch nicht, nur den Testknopf und die Testversion des Bestellformulars. `supabase/bestellwege.sql` enthält Auswahl, Warteschlange und Regeln, `supabase/functions/streetfood-bot/` den Versand und die Antworten.
 
 - Der Stand öffnet einen Einmal-Link (15 Minuten gültig) und tippt in Telegram auf „Starten“. Gespeichert wird nur die Chat-Kennung.
 - Antwortet niemand, folgt nach 5 Minuten eine Erinnerung und nach weiteren 5 eine Warnung an alle Chats von `_leitung`.
@@ -107,6 +107,7 @@ Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Ein Bestellsystem
 - Die Statusseite ist zugleich die Bestellbestätigung: nach dem Bestellen auf `#/bestellung/<code>` weiterleiten. Auf Wunsch geht eine einzige E-Mail an den Käufer (`supabase/bestaetigung.sql`), die Adresse wird danach gelöscht.
 - Befehle im Chat (`supabase/botmenue.sql`, `menue.js`): Stände haben `/heute`, `/offen`, `/pause`, `/ausverkauft`, `/geschlossen` und `/umsatz`, Käufer `/status` und `/verspaetet`, alle `/hilfe`, `/sprache` und `/stop`. Englische Namen gelten immer mit. Die Gerichte für `/ausverkauft` kommen beim Öffnen des Stand-Zugangs in die Datenbank.
 - Bei Pause, freiem Tag oder ausverkauftem Gericht bricht `streetfood_bestellen` mit `pause:`, `zu:` oder `ausverkauft:` ab. Gerichte brauchen dafür ihre `id`.
+- Testversion des Bestellformulars (`#/bestellen`, `site/bestellen.js`, `supabase/bestellformular.sql`): bestellt nur bei den zwei erfundenen Ständen aus `site/demo.js`. Gerichte und Preise stehen zusätzlich in der Datenbank (`streetfood_testkarte`). Die Demo-Stände sehen statt des Kürzels immer „Testgast“.
 - Ein Bestellsystem ruft später `streetfood_bestellen(bestellungen)` auf, das Format steht in `kaeufer.sql`. Als Name genügt Vorname oder Kürzel.
 - Vor echten Bestellungen offen: Hinweis am Namensfeld, „nicht erschienen“ nicht an Telegram schicken, Nachrichten des Bots binnen 48 Stunden löschen, keine Freitexte an Telegram, anwaltlich klären, welche Bestätigung Gäste in jedem Fall bekommen müssen (§§ 312i, 312f BGB).
 

@@ -32,7 +32,7 @@ export function baueZugang(k) {
         <form id="anmelden" class="formular"><label>${L('Zugangscode', 'Access code')}<input name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label>
           <label class="merken"><input type="checkbox" name="merken" checked> <span>${L('Auf diesem Gerät angemeldet bleiben', 'Stay logged in on this device')}</span></label>
           <button class="knopf">${L('Anmelden', 'Log in')}</button><p class="meldung" role="alert">${fehler}</p></form>
-        ${k.zugang().demo ? `<h2>${L('Erst ausprobieren', 'Try it first')}</h2><p>${L('Der Demo-Stand ist erfunden. Alles lässt sich ändern, nach 24 Stunden setzt er sich zurück.', 'The demo stall is made up. Change anything you like, it resets after 24 hours.')}</p><p><button type="button" class="knopf hell" data-tun="demo">${L('Demo öffnen', 'Open demo')}</button></p>` : ''}
+        ${k.zugang().demo ? `<h2>${L('Erst ausprobieren', 'Try it first')}</h2><p>${L('Der Demo-Stand ist erfunden. Alles lässt sich ändern, nach 24 Stunden setzt er sich zurück.', 'The demo stall is made up. Change anything you like, it resets after 24 hours.')}</p><p><button type="button" class="knopf hell" data-tun="demo">${L('Demo öffnen', 'Open demo')}</button></p><p><a href="#/bestellen">${L('So bestellen Gäste: Testbestellung aufgeben', 'How guests order: place a test order')}</a></p>` : ''}
       </main>${k.fuss()}`;
     app.querySelector('#anmelden').addEventListener('submit', (e) => {
       const f = new FormData(e.target);
