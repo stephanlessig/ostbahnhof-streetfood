@@ -9,7 +9,7 @@ export const MENUE = {
     umsatz: 'Bestellungen heute', gesamt: 'Zusammen', davon: { abgeholt: 'abgeholt', offen: 'noch nicht abgeholt', nicht_da: 'nicht erschienen, nicht mitgezählt', problem: 'mit Problem gemeldet, nicht mitgezählt' }, ohnePreis: 'Bei mindestens einem Gericht fehlt der Preis, die Summe ist zu niedrig.', keinBeleg: 'Nur ein Überblick über Bestellungen von der Website, kein Kassenbericht.',
     keineBestellung: 'In diesem Chat ist gerade keine Bestellung verbunden. Öffne den Link deiner Bestellung und verbinde dort Telegram.',
     stufe: { offen: 'wartet auf den Stand', angenommen: 'angenommen, wird zubereitet', fertig: 'fertig, du kannst es abholen', abgeholt: 'abgeholt', nicht_da: 'nicht abgeholt', problem: 'es gibt ein Problem, bitte frag am Stand nach' },
-    abholung: (z) => `Abholung um ${z} Uhr`, spaeterFrage: (nr) => `Nr. ${nr}: Wie viel später kommst du?`, spaeterKnopf: (n) => `${n} Minuten später`, spaeterOk: (n) => `Der Stand weiß Bescheid, dass du ${n} Minuten später kommst.`, spaeterTeils: 'Gespeichert. Der Stand ist aber nicht über Telegram erreichbar, bitte sag ihm selbst Bescheid.', spaeterNein: 'Das geht nicht mehr. Bitte sag am Stand selbst Bescheid.',
+    abholung: (z) => `Abholung um ${z} Uhr`, spaeterFrage: (nr) => `Nr. ${nr}: Wie viel später kommst du? Der Stand bekommt deine Nummer, deinen Namen oder dein Kürzel und die Verspätung, auch über Telegram.`, spaeterKnopf: (n) => `${n} Minuten später`, spaeterOk: (n) => `Der Stand weiß Bescheid, dass du ${n} Minuten später kommst.`, spaeterTeils: 'Gespeichert. Der Stand ist aber nicht über Telegram erreichbar, bitte sag ihm selbst Bescheid.', spaeterNein: 'Das geht nicht mehr. Bitte sag am Stand selbst Bescheid.',
     spaeterStand: (p, a, um) => `⏱ Nr. ${p.nummer}${p.name ? `, ${p.name}` : ''} kommt ${p.spaeter} Minuten später, also etwa um ${um} statt ${a.abholung} Uhr.`,
     sprache: 'Sprache wählen / Choose language', spracheOk: 'Ich schreibe dir ab jetzt auf Deutsch.', nichtVerbunden: 'Die Sprache lässt sich erst speichern, wenn du verbunden bist.', fuer: 'Das kann ich für dich tun:',
   },
@@ -21,7 +21,7 @@ export const MENUE = {
     umsatz: 'Orders today', gesamt: 'Total', davon: { abgeholt: 'picked up', offen: 'not picked up yet', nicht_da: 'no-show, not counted', problem: 'reported as a problem, not counted' }, ohnePreis: 'At least one dish has no price, so the total is too low.', keinBeleg: 'Only an overview of orders from the website, not a sales report.',
     keineBestellung: 'No order is connected to this chat right now. Open the link of your order and connect Telegram there.',
     stufe: { offen: 'waiting for the stall', angenommen: 'accepted, being prepared', fertig: 'ready, you can pick it up', abgeholt: 'picked up', nicht_da: 'not picked up', problem: 'there is a problem, please ask at the stall' },
-    abholung: (z) => `pick-up at ${z}`, spaeterFrage: (nr) => `No. ${nr}: how much later will you be?`, spaeterKnopf: (n) => `${n} minutes later`, spaeterOk: (n) => `The stall knows that you will be ${n} minutes late.`, spaeterTeils: 'Saved. The stall cannot be reached via Telegram though, so please tell them yourself.', spaeterNein: 'That is no longer possible. Please tell the stall yourself.',
+    abholung: (z) => `pick-up at ${z}`, spaeterFrage: (nr) => `No. ${nr}: how much later will you be? The stall gets your number, your name or nickname and the delay, also via Telegram.`, spaeterKnopf: (n) => `${n} minutes later`, spaeterOk: (n) => `The stall knows that you will be ${n} minutes late.`, spaeterTeils: 'Saved. The stall cannot be reached via Telegram though, so please tell them yourself.', spaeterNein: 'That is no longer possible. Please tell the stall yourself.',
     spaeterStand: (p, a, um) => `⏱ No. ${p.nummer}${p.name ? `, ${p.name}` : ''} will be ${p.spaeter} minutes late, so around ${um} instead of ${a.abholung}.`,
     sprache: 'Sprache wählen / Choose language', spracheOk: 'I will write to you in English from now on.', nichtVerbunden: 'The language can only be saved once you are connected.', fuer: 'This is what I can do for you:',
   },
@@ -89,7 +89,7 @@ export function umsatz(auftraege, s, geld, jetzt = Date.now()) {
 
 export function kaeuferStatus(d, s) {
   const t = MENUE[s];
-  return [`${d.test ? 'TEST, ' : ''}${s === 'en' ? 'No.' : 'Nr.'} ${d.nummer}${d.name ? `, ${d.name}` : ''}`,
+  return [`${d.test ? 'TEST, ' : ''}${s === 'en' ? 'No.' : 'Nr.'} ${d.nummer}`,
     ...d.teile.map((x) => `${x.stand_name ?? x.stand}: ${t.stufe[x.status === 'problem' ? 'problem' : x.stufe ?? x.status]}. ${t.abholung(x.abholung)}`),
     `https://ostbahnhofstreetfood.de/#/bestellung/${d.code}`].join('\n');
 }

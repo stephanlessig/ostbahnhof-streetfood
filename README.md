@@ -92,6 +92,7 @@ delete from streetfood_staende where stand = '<stand-id>';
 delete from streetfood_kanaele where stand = '<stand-id>';
 delete from streetfood_chats where stand = '<stand-id>';
 delete from streetfood_auftraege where stand = '<stand-id>';
+delete from streetfood_betrieb where stand = '<stand-id>';
 ```
 
 ## Bestellungen an die Stände: Telegram und E-Mail
