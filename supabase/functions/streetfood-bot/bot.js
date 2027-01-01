@@ -5,7 +5,7 @@ const SEITE = 'https://ostbahnhofstreetfood.de/#/zugang';
 const T = {
   de: {
     datenschutz: 'Datenschutz: https://ostbahnhofstreetfood.de/datenschutz.html',
-    titel: (n, z) => `Abholung um ${z} Uhr: ${n} ${n === 1 ? 'Bestellung' : 'Bestellungen'}`, test: 'TEST, bitte nichts kochen', erinnerung: 'Erinnerung: noch nicht bestätigt',
+    titel: (n, z) => `Abholung um ${z} Uhr: ${n} ${n === 1 ? 'Bestellung' : 'Bestellungen'}`, test: 'TEST, bitte nichts kochen', erinnerung: '⏰ ERINNERUNG: Bestellung noch nicht bestätigt', erinnert: (z) => `⏰ Erinnerung kam um ${z} Uhr`,
     gesamt: 'Insgesamt', zusammen: 'Zusammen', vorab: '⏰ Gleich wird abgeholt', heute: 'Übersicht für heute', nichts: 'Heute liegen keine Bestellungen vor.', zuKochen: 'Noch zu kochen',
     stand: { fertig: '🍽 fertig', abgeholt: '✅ abgeholt', nicht_da: '❌ nicht erschienen' }, kurz: { offen: 'noch nicht angenommen', problem: '⚠️ Problem gemeldet' },
     fortschritt: (n, von) => `angenommen, ${n} von ${von} fertig`,
@@ -26,7 +26,7 @@ const T = {
   },
   en: {
     datenschutz: 'Privacy: https://ostbahnhofstreetfood.de/datenschutz.en.html',
-    titel: (n, z) => `Pick-up at ${z}: ${n} ${n === 1 ? 'order' : 'orders'}`, test: 'TEST, please do not cook anything', erinnerung: 'Reminder: not confirmed yet',
+    titel: (n, z) => `Pick-up at ${z}: ${n} ${n === 1 ? 'order' : 'orders'}`, test: 'TEST, please do not cook anything', erinnerung: '⏰ REMINDER: order not confirmed yet', erinnert: (z) => `⏰ Reminder sent at ${z}`,
     gesamt: 'In total', zusammen: 'Total', vorab: '⏰ Pick-up coming up', heute: 'Overview for today', nichts: 'There are no orders today.', zuKochen: 'Still to cook',
     stand: { fertig: '🍽 ready', abgeholt: '✅ picked up', nicht_da: '❌ no-show' }, kurz: { offen: 'not accepted yet', problem: '⚠️ problem reported' },
     fortschritt: (n, von) => `accepted, ${n} of ${von} ready`,
@@ -64,7 +64,8 @@ const titel = (a, s) => {
 // art: neu, erinnerung (noch nicht bestätigt) oder vorab (gleich wird abgeholt)
 export function bestelltext(a, s = 'de', art = 'neu') {
   const t = T[s];
-  const kopf = [a.test && t.test, art === 'erinnerung' && a.status === 'offen' && t.erinnerung, art === 'vorab' && t.vorab, titel(a, s)].filter(Boolean).join('\n');
+  // Der Anlass steht zuerst, sonst sieht die Erinnerung in der Vorschau aus wie die Bestellung selbst.
+  const kopf = [art === 'erinnerung' && a.status === 'offen' && t.erinnerung, art === 'vorab' && t.vorab, a.test && t.test, titel(a, s)].filter(Boolean).join('\n');
   const gesamt = `${t.gesamt}:\n${zaehle(a.positionen)}`;
   const einzeln = a.positionen.map((p) => {
     const cent = summe(p.gerichte);
@@ -72,7 +73,8 @@ export function bestelltext(a, s = 'de', art = 'neu') {
       ...p.gerichte.map((g) => `${g.anzahl} × ${g.name}${g.cent == null ? '' : `, ${geld(g.anzahl * g.cent, s)}`}`),
       cent !== null && `${t.zusammen}: ${geld(cent, s)}`].filter(Boolean).join('\n');
   }).join('\n\n');
-  const ende = a.status === 'offen' ? '' : `\n\n${t[a.status](uhr(a.beantwortet))}`;
+  // Nach der Antwort werden beide Nachrichten gleich, diese Zeile hält fest, dass erinnert wurde.
+  const ende = a.status === 'offen' ? '' : `\n\n${a.erinnert ? `${t.erinnert(uhr(a.erinnert))}\n` : ''}${t[a.status](uhr(a.beantwortet))}`;
   const text = `${kopf}\n\n${gesamt}\n\n${einzeln}${ende}`;
   // Telegram nimmt höchstens 4096 Zeichen.
   return text.length <= 4000 ? text : `${`${kopf}\n\n${gesamt}`.slice(0, 3700)}\n\n${t.lang} ${SEITE}${ende}`;
