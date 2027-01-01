@@ -1,13 +1,13 @@
 # Privacy policy
 
-Last updated: {{DATUM}}
+Last updated: 1 January 2027
 
 This is a translation for convenience. The German version prevails.
 
 ## At a glance
 
 - This website uses no analytics or advertising services and needs no user account.
-- Your favourites and shortlist stay in your browser.
+- Your favourites and shortlist stay in your browser unless you add them to an office round.
 - Your browser encrypts office rounds before they are stored. We cannot read them.
 - Maps from Google Maps or OpenStreetMap load only after you agree.
 
@@ -15,6 +15,9 @@ This is a translation for convenience. The German version prevails.
 
 {{NAME}}, {{STRASSE}}, {{PLZ}} Berlin, Germany  
 Email: {{EMAIL}}  
+Phone: {{TELEFON}}
+
+In this policy, “we” and “us” refer to the controller.
 
 ## 2. Visiting the website (GitHub Pages)
 
@@ -22,7 +25,7 @@ The website is hosted on GitHub Pages, a service of GitHub, Inc., 88 Colin P. Ke
 
 The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to provide the website securely and reliably.
 
-Data may be transferred to the USA in the process. GitHub states that it participates in the EU-U.S. Data Privacy Framework, which is covered by an adequacy decision of the European Commission (Art. 45 GDPR). See the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for details.
+Data may be transferred to the USA in the process. GitHub states that it participates in the EU-U.S. Data Privacy Framework, which is covered by an adequacy decision of the European Commission (Art. 45 GDPR). See the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for details. For transfers to other countries without an adequacy decision, GitHub states that it generally relies on standard contractual clauses.
 
 The fonts and software libraries used by this website are hosted in the same place. No other providers are contacted for them.
 
@@ -32,11 +35,11 @@ For up-to-date stall information, office rounds, stall access and the map counte
 
 When you open the website, your browser requests the latest stall information from it, such as changed prices or “closed today”. Supabase's technical logs may then contain your IP address, approximate location and browser information. We can view them there for up to one day.
 
-The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to show up-to-date information and provide the website's functions securely. Where Supabase processes data in Singapore or the USA, the European Commission's standard contractual clauses apply (Art. 46(2)(c) GDPR). See the [Supabase privacy policy](https://supabase.com/privacy) for details.
+The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to show up-to-date information and provide the website's functions securely. Where Supabase processes data in Singapore or the USA, the European Commission's standard contractual clauses apply (Art. 46(2)(c) GDPR). They form part of the [data processing agreement](https://supabase.com/legal/dpa), and we will send you a copy on request. See the [Supabase privacy policy](https://supabase.com/privacy) for details.
 
 ## 4. Storage in your browser
 
-The website stores the following in your browser's local storage. Favourites, shortlist, language and map service are not sent to us.
+The website stores the following in your browser's local storage. Favourites, language, map service and access password are not sent to us. Dishes on your shortlist only leave your browser in encrypted form, and only if you add them to an office round.
 
 | Entry | Content | When |
 | --- | --- | --- |
@@ -58,7 +61,7 @@ Your browser deletes expired office rounds the next time you open the website. A
 
 ## 5. Maps
 
-Maps load only when you choose a service on the map page. The legal basis is your consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG). Your choice also applies to later visits. You can withdraw it at any time with effect for the future by choosing “Stop loading the map” below the map. You can use the list of stalls without a map.
+Maps load only when you choose a service on the map page. The legal basis is your consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG). We are responsible for embedding the map and for your browser sending data to the service you choose. The respective service is responsible for any further processing. Your choice also applies to later visits. You can withdraw it at any time with effect for the future by choosing “Stop loading the map” below the map. You can use the list of stalls without a map.
 
 ### OpenStreetMap
 
@@ -66,7 +69,7 @@ If you choose OpenStreetMap, your browser loads map images from servers of the O
 
 ### Google Maps
 
-If you choose Google Maps, your browser loads the map from Google. For users in the European Economic Area, the controller is Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland. Google receives your IP address, information about your browser and device, the address of this website and how you use the map. Google may use cookies and similar storage technologies and may link data to your Google account if you are signed in. Google processes the data as a separate controller.
+If you choose Google Maps, your browser loads the map from Google. For users in the European Economic Area, the controller is Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland. Google receives your IP address, information about your browser and device, the address of this website and how you use the map. Google may use cookies and similar storage technologies and may link data to your Google account if you are signed in.
 
 Data may be transferred to the USA. Google states that it is certified under the EU-U.S. Data Privacy Framework. Use of the map is subject to the [Google Maps additional terms of service](https://maps.google.com/help/terms_maps/) and the [Google privacy policy](https://policies.google.com/privacy).
 
@@ -80,7 +83,7 @@ The legal basis is your consent to loading the Google map.
 
 ## 6. Office rounds
 
-An office round lets a group collect dishes for a shared order. For this we store the title and time of the round, and each participant's name or initials and chosen dishes. Initials are enough.
+An office round lets a group collect dishes for a shared order. For this we store the title and time of the round, and each participant's name or initials and chosen dishes. Initials are enough. Please do not enter sensitive information, for example about your health.
 
 Your browser encrypts this information before sending it to the database. The key is only in the shared link, after the # character, and is not sent to the server. We therefore cannot read the content. Only technical details are stored unencrypted: when the round expires, when entries were made, whether the round is closed, random identifiers and check values (hashes) of codes. **Anyone who has the link can see everything in the round.** Only share it with people who are meant to join the order.
 
@@ -102,7 +105,7 @@ This website links to other services, such as Google Maps for directions, Instag
 
 The link for reporting a wrong price only opens your email program. The website does not send anything. We only receive your details once you send the email.
 
-If you write to us or call us, we process your details to deal with your request. The legal basis is Art. 6(1)(f) GDPR, and our legitimate interest is answering you. If your request concerns a contract, Art. 6(1)(b) GDPR applies. Emails reach us through our domain and email provider and are forwarded to a mailbox at Google (Gmail). Data may be transferred to the USA in the process. Google states that it is certified under the EU-U.S. Data Privacy Framework. We delete the details once the matter is settled and no statutory retention duties apply.
+If you write to us or call us, we process your details to deal with your request. The legal basis is Art. 6(1)(f) GDPR, and our legitimate interest is answering you. If your request concerns a contract, Art. 6(1)(b) GDPR applies. Emails reach us through our domain and email provider and are forwarded to a mailbox at Google (Gmail, Google Ireland Limited). Both receive the content and sender of your email. Data may be transferred to the USA in the process. Google states that it is certified under the EU-U.S. Data Privacy Framework. We delete the details once the matter is settled and no statutory retention duties apply.
 
 ## 10. Information about the stalls and their operators
 

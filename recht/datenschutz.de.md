@@ -1,11 +1,11 @@
 # Datenschutzerklärung
 
-Stand: {{DATUM}}
+Stand: 01.01.2027
 
 ## Das Wichtigste in Kürze
 
 - Diese Website nutzt keine Analyse- oder Werbedienste und braucht kein Benutzerkonto.
-- Favoriten und Merkzettel bleiben in deinem Browser.
+- Favoriten und Merkzettel bleiben in deinem Browser, solange du sie nicht in eine Büro-Runde einträgst.
 - Büro-Runden verschlüsselt dein Browser, bevor sie gespeichert werden. Wir können sie nicht lesen.
 - Karten von Google Maps oder OpenStreetMap laden erst, wenn du zustimmst.
 
@@ -13,6 +13,9 @@ Stand: {{DATUM}}
 
 {{NAME}}, {{STRASSE}}, {{PLZ}} Berlin, Deutschland  
 E-Mail: {{EMAIL}}  
+Telefon: {{TELEFON}}
+
+Mit „wir“ und „uns“ ist in dieser Erklärung der Verantwortliche gemeint.
 
 ## 2. Aufruf der Website (GitHub Pages)
 
@@ -20,7 +23,7 @@ Die Website liegt bei GitHub Pages, einem Dienst von GitHub, Inc., 88 Colin P. K
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, die Website sicher und zuverlässig bereitzustellen.
 
-Dabei können Daten in die USA gelangen. GitHub nimmt nach eigenen Angaben am EU-US Data Privacy Framework teil, für das ein Angemessenheitsbeschluss der EU-Kommission besteht (Art. 45 DSGVO). Mehr dazu in der [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement).
+Dabei können Daten in die USA gelangen. GitHub nimmt nach eigenen Angaben am EU-US Data Privacy Framework teil, für das ein Angemessenheitsbeschluss der EU-Kommission besteht (Art. 45 DSGVO). Mehr dazu in der [Datenschutzerklärung von GitHub](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement). Für Übermittlungen in andere Länder ohne Angemessenheitsbeschluss nutzt GitHub nach eigenen Angaben in der Regel Standardvertragsklauseln.
 
 Schriften und Programmbibliotheken dieser Website liegen auf demselben Speicherplatz. Dafür werden keine weiteren Anbieter kontaktiert.
 
@@ -30,11 +33,11 @@ Für aktuelle Angaben der Stände, Büro-Runden, den Stand-Zugang und den Karten
 
 Beim Öffnen der Website fragt dein Browser dort die aktuellen Angaben der Stände ab, zum Beispiel geänderte Preise oder „heute geschlossen“. Dabei können in den technischen Protokollen von Supabase IP-Adresse, ungefährer Standort und Browserangaben stehen. Wir können sie dort bis zu einem Tag lang einsehen.
 
-Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, aktuelle Angaben zu zeigen und die Funktionen der Website sicher bereitzustellen. Soweit Supabase Daten in Singapur oder den USA verarbeitet, gelten dafür die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Mehr dazu in der [Datenschutzerklärung von Supabase](https://supabase.com/privacy).
+Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, aktuelle Angaben zu zeigen und die Funktionen der Website sicher bereitzustellen. Soweit Supabase Daten in Singapur oder den USA verarbeitet, gelten dafür die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Sie sind Teil des [Vertrags zur Auftragsverarbeitung](https://supabase.com/legal/dpa), auf Wunsch schicken wir dir eine Kopie. Mehr dazu in der [Datenschutzerklärung von Supabase](https://supabase.com/privacy).
 
 ## 4. Speicherung in deinem Browser
 
-Die Website speichert folgende Angaben im lokalen Speicher deines Browsers (Local Storage). Favoriten, Merkzettel, Sprache und Kartendienst werden nicht an uns übertragen.
+Die Website speichert folgende Angaben im lokalen Speicher deines Browsers (Local Storage). Favoriten, Sprache, Kartendienst und Zugangspasswort werden nicht an uns übertragen. Gerichte vom Merkzettel verlassen deinen Browser nur verschlüsselt und nur, wenn du sie in eine Büro-Runde einträgst.
 
 | Eintrag | Inhalt | Wann |
 | --- | --- | --- |
@@ -56,7 +59,7 @@ Abgelaufene Büro-Runden löscht dein Browser, sobald du die Website wieder öff
 
 ## 5. Karten
 
-Karten laden erst, wenn du auf der Kartenseite einen Dienst auswählst. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Deine Auswahl gilt auch für spätere Besuche. Du kannst sie jederzeit mit Wirkung für die Zukunft widerrufen: Wähle unter der Karte „Karte nicht mehr laden“. Die Übersicht der Stände kannst du auch ohne Karte nutzen.
+Karten laden erst, wenn du auf der Kartenseite einen Dienst auswählst. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Wir sind dafür verantwortlich, dass die Karte eingebunden ist und dein Browser dabei Daten an den gewählten Dienst überträgt. Für die weitere Verarbeitung ist der jeweilige Dienst verantwortlich. Deine Auswahl gilt auch für spätere Besuche. Du kannst sie jederzeit mit Wirkung für die Zukunft widerrufen: Wähle unter der Karte „Karte nicht mehr laden“. Die Übersicht der Stände kannst du auch ohne Karte nutzen.
 
 ### OpenStreetMap
 
@@ -64,7 +67,7 @@ Wählst du OpenStreetMap, lädt dein Browser Kartenbilder von Servern der OpenSt
 
 ### Google Maps
 
-Wählst du Google Maps, lädt dein Browser die Karte von Google. Für Nutzer im Europäischen Wirtschaftsraum ist Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland, verantwortlich. Google erhält deine IP-Adresse, Angaben zu Browser und Gerät, die Adresse dieser Website und deine Nutzung der Karte. Google kann dabei Cookies und ähnliche Speichertechniken einsetzen und Daten mit deinem Google-Konto verknüpfen, wenn du angemeldet bist. Google verarbeitet die Daten in eigener Verantwortung.
+Wählst du Google Maps, lädt dein Browser die Karte von Google. Für Nutzer im Europäischen Wirtschaftsraum ist Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Irland, verantwortlich. Google erhält deine IP-Adresse, Angaben zu Browser und Gerät, die Adresse dieser Website und deine Nutzung der Karte. Google kann dabei Cookies und ähnliche Speichertechniken einsetzen und Daten mit deinem Google-Konto verknüpfen, wenn du angemeldet bist.
 
 Daten können in die USA gelangen. Google ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert. Für die Nutzung der Karte gelten die [Zusätzlichen Nutzungsbedingungen für Google Maps](https://maps.google.com/help/terms_maps/) und die [Datenschutzerklärung von Google](https://policies.google.com/privacy).
 
@@ -78,7 +81,7 @@ Rechtsgrundlage ist deine Einwilligung zum Laden der Google-Karte.
 
 ## 6. Büro-Runde
 
-Mit einer Büro-Runde sammelt ihr Gerichte für eine gemeinsame Bestellung. Dafür speichern wir Titel und Uhrzeit der Runde sowie Name oder Kürzel und gewählte Gerichte der Teilnehmenden. Ein Kürzel genügt.
+Mit einer Büro-Runde sammelt ihr Gerichte für eine gemeinsame Bestellung. Dafür speichern wir Titel und Uhrzeit der Runde sowie Name oder Kürzel und gewählte Gerichte der Teilnehmenden. Ein Kürzel genügt. Bitte trage keine sensiblen Angaben ein, zum Beispiel zu deiner Gesundheit.
 
 Dein Browser verschlüsselt diese Angaben, bevor er sie an die Datenbank sendet. Der Schlüssel steht nur im geteilten Link hinter dem Zeichen # und wird nicht an den Server übertragen. Wir können die Inhalte deshalb nicht lesen. Unverschlüsselt gespeichert sind nur technische Angaben: Ablauf der Runde, Zeitpunkt der Einträge, ob die Runde geschlossen ist, zufällige Kennungen und Prüfwerte (Hashes) von Codes. **Wer den Link hat, sieht alle Angaben der Runde.** Teile ihn nur mit Personen, die mitbestellen sollen.
 
@@ -100,7 +103,7 @@ Diese Website verlinkt auf andere Angebote, etwa Google Maps für die Route, Ins
 
 „Preis stimmt nicht?“ öffnet nur dein E-Mail-Programm. Die Website überträgt dabei nichts. Erst wenn du die E-Mail abschickst, erhalten wir deine Angaben.
 
-Wenn du uns schreibst oder anrufst, verarbeiten wir deine Angaben, um dein Anliegen zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse ist die Beantwortung. Betrifft deine Anfrage einen Vertrag, gilt Art. 6 Abs. 1 lit. b DSGVO. E-Mails erreichen uns über unseren Domain- und E-Mail-Anbieter und werden an ein Postfach bei Google (Gmail) weitergeleitet. Dabei können Daten in die USA gelangen, Google ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert. Wir löschen die Angaben, sobald das Anliegen erledigt ist und keine gesetzlichen Aufbewahrungspflichten bestehen.
+Wenn du uns schreibst oder anrufst, verarbeiten wir deine Angaben, um dein Anliegen zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse ist die Beantwortung. Betrifft deine Anfrage einen Vertrag, gilt Art. 6 Abs. 1 lit. b DSGVO. E-Mails erreichen uns über unseren Domain- und E-Mail-Anbieter und werden an ein Postfach bei Google (Gmail, Google Ireland Limited) weitergeleitet. Beide erhalten dabei Inhalt und Absender deiner E-Mail. Daten können in die USA gelangen, Google ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert. Wir löschen die Angaben, sobald das Anliegen erledigt ist und keine gesetzlichen Aufbewahrungspflichten bestehen.
 
 ## 10. Angaben zu den Ständen und ihren Betreibern
 

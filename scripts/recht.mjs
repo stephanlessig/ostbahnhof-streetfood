@@ -1,10 +1,10 @@
 // recht/*.md -> site/impressum.html, site/datenschutz.html und englische Fassungen.
 // Die persönlichen Angaben stehen nicht im Repository, sondern kommen aus RECHT_ANGABEN:
-// {"NAME": "…", "STRASSE": "…", "PLZ": "…", "EMAIL": "…", "TELEFON": "…", "DATUM": "2027-01-31"}
+// {"NAME": "…", "STRASSE": "…", "PLZ": "…", "EMAIL": "…", "TELEFON": "…"}
+// Das Datum steht in recht/datenschutz.*.md und wird bei jeder inhaltlichen Änderung angepasst.
 import { readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { datum, setzeSprache } from '../site/sprache.js';
 
 const esc = (t) => t.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const zeile = (t) => esc(t)
@@ -29,7 +29,7 @@ export function html(md) {
 export function fuelle(md, angaben) {
   return md.replace(/\{\{([A-Z]+)\}\}/g, (_, k) => {
     if (!String(angaben[k] ?? '').trim()) throw new Error(`RECHT_ANGABEN: ${k} fehlt`);
-    return k === 'DATUM' ? datum(angaben[k]) : String(angaben[k]).trim();
+    return String(angaben[k]).trim();
   });
 }
 
@@ -55,7 +55,6 @@ ${inhalt}
 
 async function baue(angaben, ziel) {
   for (const name of ['impressum', 'datenschutz']) for (const s of ['de', 'en']) {
-    setzeSprache(s);
     const md = fuelle(await readFile(new URL(`../recht/${name}.${s}.md`, import.meta.url), 'utf8'), angaben);
     await writeFile(path.join(ziel, `${name}${s === 'en' ? '.en' : ''}.html`), seite(s, name, html(md)));
   }

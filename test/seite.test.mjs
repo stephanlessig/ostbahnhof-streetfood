@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { access, mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
+import { access, mkdtemp, mkdir, writeFile, readFile, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { entschluesseln, entsiegle, saltAus, schluesselAus, versiegle, zufallsText } from '../site/krypto.js';
@@ -131,10 +131,28 @@ test('Rechtstexte werden vollständig gefüllt und sicher ausgegeben', async () 
   assert.equal(html('# A <b>\n\nX  \nY [z](https://example.org) **w**\n\n- a\n- b\n\n| k |\n| --- |\n| v |'),
     '<h1>A &#60;b&#62;</h1>\n<p>X<br>Y <a href="https://example.org">z</a> <b>w</b></p>\n<ul><li>a</li><li>b</li></ul>\n<div class="tabelle"><table><tr><th scope="col">k</th></tr><tr><td>v</td></tr></table></div>');
   assert.throws(() => fuelle('{{NAME}} {{PLZ}}', { NAME: 'x' }), /PLZ fehlt/);
-  const angaben = { NAME: 'Test', STRASSE: 'Weg 1', PLZ: '00000', EMAIL: 'a@example.org', TELEFON: '0', DATUM: '2026-01-31' };
+  const angaben = { NAME: 'Test', STRASSE: 'Weg 1', PLZ: '00000', EMAIL: 'a@example.org', TELEFON: '0' };
   for (const n of ['impressum.de', 'impressum.en', 'datenschutz.de', 'datenschutz.en']) {
     const t = html(fuelle(await readFile(`recht/${n}.md`, 'utf8'), angaben));
     assert.doesNotMatch(t, /\{\{|\[[^\]]*\]|\*\*|\|/, n);
+  }
+});
+
+test('Datenschutzerklärung nennt alle Browser-Einträge und fremden Dienste', async () => {
+  const quellen = (await readdir('site')).filter((n) => n.endsWith('.js'));
+  const code = (await Promise.all(quellen.map((n) => readFile(`site/${n}`, 'utf8')))).join('\n');
+  const eintraege = [...new Set([...code.matchAll(/speicher\.setze\('([^']+)'/g)].map((m) => `osf-${m[1]}`))].sort();
+  // Nur über speicher.setze schreiben, sonst übersieht dieser Test neue Einträge.
+  assert.equal(code.match(/localStorage\.setItem/g).length, 1);
+  assert.doesNotMatch(code, /sessionStorage|indexedDB|document\.cookie|sendBeacon/);
+  // Neuer Dienst in der Content-Security-Policy? Erst in recht/datenschutz.*.md beschreiben, dann hier eintragen.
+  const dienste = { 'googleapis.com': 'Google Maps', 'gstatic.com': 'Google Maps', 'google.com': 'Google Maps', 'openstreetmap.org': 'OpenStreetMap', 'supabase.co': 'Supabase' };
+  const csp = (await readFile('site/index.html', 'utf8')).match(/Content-Security-Policy" content="([^"]+)"/)[1];
+  const fremde = [...new Set([...csp.matchAll(/https:\/\/([^\s;]+)/g)].map((m) => m[1].split('.').slice(-2).join('.')))];
+  for (const s of ['de', 'en']) {
+    const text = await readFile(`recht/datenschutz.${s}.md`, 'utf8');
+    assert.deepEqual([...text.matchAll(/^\| (osf-[a-z]+) \|/gm)].map((m) => m[1]).sort(), eintraege, s);
+    for (const f of fremde) assert.ok(dienste[f] && text.includes(dienste[f]), `${f} fehlt in der Datenschutzerklärung (${s})`);
   }
 });
 
