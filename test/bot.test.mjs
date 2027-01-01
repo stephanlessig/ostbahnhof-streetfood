@@ -120,7 +120,8 @@ test('Bestätigung per E-Mail: Anrede, Einzelpreise, Sprache und Gruß', () => {
   assert.match(en.text, /^Hello Lena,\n/);
   assert.match(en.text, /2 × Tea: 2 × /);
   assert.doesNotMatch(en.text + en.html, /Hallo|Abholung|Grüße/);
-  for (const x of [de, en]) assert.match(x.html, /#\/bestellung\/c0de"/);
+  assert.match(de.html, /\.de\/#\/bestellung\/c0de"/);
+  assert.match(en.html, /\.de\/en\/#\/bestellung\/c0de"/);
 });
 
 test('Namen mit Link, Ziffern oder Sonderzeichen kommen nicht in die E-Mail', () => {
@@ -183,4 +184,14 @@ test('Problem melden: erst Text, dann Empfänger mit Anzahl, Links werden abgele
 test('Beim Trennen des Chats wird auch eine angefangene Problemmeldung gelöscht', async () => {
   const { readFile } = await import('node:fs/promises');
   assert.match(await readFile('supabase/problemtext.sql', 'utf8'), /function public\.streetfood_chat_weg[\s\S]*?delete from public\.streetfood_meldungen m[\s\S]*?end \$\$;/);
+});
+
+test('Links im Chat folgen der Sprache, auch bei abgelaufenem Startlink', async () => {
+  for (const [sprache, link] of [['de', '.de/#/zugang'], ['en', '.de/en/#/zugang']]) {
+    const gesendet = [];
+    const bot = baueBot({ token: 't', url: 'u', rpc: async () => null, hole: async (u, o) => { gesendet.push(JSON.parse(o.body).text); return Response.json({ ok: true, result: {} }); } });
+    await bot.anfrage(new Request('https://f', { method: 'POST', headers: { 'x-telegram-bot-api-secret-token': await webhookGeheimnis('t') },
+      body: JSON.stringify({ message: { text: '/start abc', from: { language_code: sprache }, chat: { id: 1, type: 'private' } } }) }));
+    assert.ok(gesendet.some((x) => x?.includes(link)), sprache);
+  }
 });

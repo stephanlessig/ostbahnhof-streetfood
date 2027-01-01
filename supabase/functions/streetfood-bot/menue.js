@@ -1,9 +1,10 @@
 // Befehle im Bot-Menü: Texte, Knöpfe und Befehlslisten je Rolle. Ohne Netz und Datenbank.
-const SEITE = 'https://ostbahnhofstreetfood.de/#/zugang';
+// Links mit /en/ öffnen immer die englische Fassung.
+export const seite = (s, weg = 'zugang') => `https://ostbahnhofstreetfood.de/${s === 'en' ? 'en/' : ''}#/${weg}`;
 export const MENUE = {
   de: {
     pauseFrage: 'Wie lange sollen keine neuen Bestellungen kommen? Schon angenommene bleiben bestehen.', pauseAn: (z) => `⏸ Pause bis ${z} Uhr. Bis dahin kommen keine neuen Bestellungen.`, minuten: (n) => `${n} Minuten`, pauseEnde: '▶️ Pause beenden',
-    aus: 'Was ist ausverkauft? Antippen streicht ein Gericht, noch einmal antippen bringt es zurück. Gilt bis Mitternacht und steht auch auf der Website.', ohneMenue: `Ich kenne deine Speisekarte noch nicht. Öffne einmal den Stand-Zugang, danach geht es: ${SEITE}`,
+    aus: 'Was ist ausverkauft? Antippen streicht ein Gericht, noch einmal antippen bringt es zurück. Gilt bis Mitternacht und steht auch auf der Website.', ohneMenue: `Ich kenne deine Speisekarte noch nicht. Öffne einmal den Stand-Zugang, danach geht es: ${seite('de')}`,
     zu: 'An welchen Tagen ist geschlossen? Antippen schließt einen Tag, noch einmal antippen öffnet ihn. Das steht auch auf der Website. Schon angenommene Bestellungen bleiben bestehen.', heute: 'Heute', morgen: 'Morgen',
     nichtsOffen: 'Alles fertig, es ist nichts mehr zu kochen.', weitere: (n) => `Und ${n} weitere Abholzeiten, siehe /heute.`, nurStand: 'Dieser Befehl ist für Stände. Zum Verbinden öffne den Stand-Zugang:',
     umsatz: 'Bestellungen heute', gesamt: 'Zusammen', davon: { abgeholt: 'abgeholt', offen: 'noch nicht abgeholt', nicht_da: 'nicht erschienen, nicht mitgezählt', problem: 'mit Problem gemeldet, nicht mitgezählt' }, ohnePreis: 'Bei mindestens einem Gericht fehlt der Preis, die Summe ist zu niedrig.', keinBeleg: 'Nur ein Überblick über Bestellungen von der Website, kein Kassenbericht.',
@@ -15,7 +16,7 @@ export const MENUE = {
   },
   en: {
     pauseFrage: 'For how long should no new orders arrive? Orders you accepted stay in place.', pauseAn: (z) => `⏸ Paused until ${z}. No new orders will arrive until then.`, minuten: (n) => `${n} minutes`, pauseEnde: '▶️ End pause',
-    aus: 'What is sold out? Tap a dish to remove it, tap again to bring it back. This lasts until midnight and also shows on the website.', ohneMenue: `I do not know your menu yet. Open the stall login once, then it works: ${SEITE}`,
+    aus: 'What is sold out? Tap a dish to remove it, tap again to bring it back. This lasts until midnight and also shows on the website.', ohneMenue: `I do not know your menu yet. Open the stall login once, then it works: ${seite('en')}`,
     zu: 'On which days are you closed? Tap a day to close it, tap again to open it. This also shows on the website. Orders you accepted stay in place.', heute: 'Today', morgen: 'Tomorrow',
     nichtsOffen: 'All done, there is nothing left to cook.', weitere: (n) => `And ${n} more pick-up times, see /today.`, nurStand: 'This command is for stalls. To connect, open the stall login:',
     umsatz: 'Orders today', gesamt: 'Total', davon: { abgeholt: 'picked up', offen: 'not picked up yet', nicht_da: 'no-show, not counted', problem: 'reported as a problem, not counted' }, ohnePreis: 'At least one dish has no price, so the total is too low.', keinBeleg: 'Only an overview of orders from the website, not a sales report.',
@@ -93,7 +94,7 @@ export function kaeuferStatus(d, s) {
   const t = MENUE[s];
   return [`${d.test ? 'TEST, ' : ''}${s === 'en' ? 'No.' : 'Nr.'} ${d.nummer}`,
     ...d.teile.map((x) => `${x.stand_name ?? x.stand}: ${t.stufe[x.status === 'problem' ? 'problem' : x.stufe ?? x.status]}${x.problem ? ` (${x.problem})` : ''}. ${t.abholung(x.abholung)}`),
-    `https://ostbahnhofstreetfood.de/#/bestellung/${d.code}`].join('\n');
+    seite(s, `bestellung/${d.code}`)].join('\n');
 }
 export const spaeterKnoepfe = (d, s) => ({ inline_keyboard: [[5, 10].map((n) => ({ text: MENUE[s].spaeterKnopf(n), callback_data: `s:${n}:${d.id}` }))] });
 export const spaeterText = (a, nummer, s) => {
