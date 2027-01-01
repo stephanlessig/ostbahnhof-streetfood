@@ -2,10 +2,9 @@
 import { meldungFragen, problemZeile, PROBLEM } from './problem.js';
 import { LOGO } from './logo.js';
 import { bestaetigung } from './mail.js';
-import { befehle, hilfe, kaeuferStatus, MENUE, MENUE_ZU_TAT, spaeterKnoepfe, spaeterText, standMenue, standTitel, umsatz, welcher } from './menue.js';
+import { seite, befehle, hilfe, kaeuferStatus, MENUE, MENUE_ZU_TAT, spaeterKnoepfe, spaeterText, standMenue, standTitel, umsatz, welcher } from './menue.js';
 import { neuesPaar, sendePush } from './push.js';
 
-const SEITE = 'https://ostbahnhofstreetfood.de/#/zugang';
 const T = {
   de: {
     datenschutz: 'Datenschutz: https://ostbahnhofstreetfood.de/datenschutz.html',
@@ -82,7 +81,7 @@ export function bestelltext(a, s = 'de', art = 'neu') {
   const ende = a.status === 'offen' ? '' : `\n\n${a.erinnert ? `${t.erinnert(uhr(a.erinnert))}\n` : ''}${t[a.status](uhr(a.beantwortet))}${problemZeile(a, s)}`;
   const text = `${kopf}\n\n${gesamt}${einzeln}${ende}`;
   // Telegram nimmt höchstens 4096 Zeichen.
-  return text.length <= 4000 ? text : `${`${kopf}\n\n${gesamt}`.trim().slice(0, 3700)}\n\n${t.lang} ${SEITE}${ende}`;
+  return text.length <= 4000 ? text : `${`${kopf}\n\n${gesamt}`.trim().slice(0, 3700)}\n\n${t.lang} ${seite(s)}${ende}`;
 }
 
 export function uebersicht(auftraege, s = 'de') {
@@ -94,7 +93,7 @@ export function uebersicht(auftraege, s = 'de') {
   });
   const offen = zaehle(auftraege.filter((a) => a.status !== 'problem').flatMap((a) => a.positionen.filter((p) => !p.status)));
   const text = [auftraege.some((a) => a.test) && t.test, t.heute, ...zeilen, offen && `${t.zuKochen}:\n${offen}`].filter(Boolean).join('\n\n');
-  return text.length <= 4000 ? text : `${text.slice(0, 3700)}…\n\n${t.lang} ${SEITE}`;
+  return text.length <= 4000 ? text : `${text.slice(0, 3700)}…\n\n${t.lang} ${seite(s)}`;
 }
 
 export function knoepfe(a, s = 'de') {
@@ -150,7 +149,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
         return [paar ? await sendePush(x.ziel, i.schluessel, JSON.stringify({ titel: nr, text: t, code: i.code, tag: `${i.code}-${i.stand}` }), paar, hole) : 'nie'];
       }
       if (!token) return [null];
-      const r = await schreibe(x.ziel, `${nr}: ${t}\n\nhttps://ostbahnhofstreetfood.de/#/bestellung/${i.code}`);
+      const r = await schreibe(x.ziel, `${nr}: ${t}\n\n${seite(i.sprache, `bestellung/${i.code}`)}`);
       return [r.ok ? 'ok' : r.error_code === 403 ? 'weg' : r.error_code === 400 ? 'nie' : null];
     }
     if (x.kanal === 'mail') {
@@ -164,7 +163,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
         return [await sendeMail(x.id, x.ziel, betreff, text, html)];
       }
       return [await sendeMail(x.id, x.ziel, `${a.test ? 'TEST: ' : ''}${titel(a, 'de')}`,
-        `${bestelltext(a, 'de', x.art)}\n\nAnnehmen oder Problem melden: ${SEITE}`)];
+        `${bestelltext(a, 'de', x.art)}\n\nAnnehmen oder Problem melden: ${seite('de')}`)];
     }
     if (!token) return [null];
     const s = x.sprache ?? 'de';
@@ -269,7 +268,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
       return null;
     }
     const staende = rolle?.staende ?? [];
-    if (!staende.length) return schreibe(chat, `${m.nurStand} ${SEITE}`);
+    if (!staende.length) return schreibe(chat, `${m.nurStand} ${seite(s)}`);
     const viele = staende.length > 1;
     if (['pause', 'ausverkauft', 'geschlossen'].includes(name)) {
       for (const stand of staende) {
@@ -327,7 +326,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     if (wort === 'start' && rest) {
       const stand = await rpc('bot_verbinden', { p_start: rest, p_chat: chat, p_sprache: vomHandy });
       const t = T[vomHandy];
-      await schreibe(chat, stand === null ? `${t.abgelaufen} ${SEITE}` : stand === 'voll' ? t.voll : `${stand === '_leitung' ? t.leitung : stand === '_kaeufer' ? t.kaeufer.verbunden : t.verbunden}\n\n${t.datenschutz}`);
+      await schreibe(chat, stand === null ? `${t.abgelaufen} ${seite(vomHandy)}` : stand === 'voll' ? t.voll : `${stand === '_leitung' ? t.leitung : stand === '_kaeufer' ? t.kaeufer.verbunden : t.verbunden}\n\n${t.datenschutz}`);
       if (stand !== null && stand !== 'voll') await zeigeBefehle(chat, await rpc('bot_rolle', { p_chat: chat }), vomHandy);
       return;
     }
@@ -352,7 +351,7 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     const s = rolle?.sprache ?? vomHandy;
     if (name && name !== 'hilfe') { await befehl(name, chat, rolle, s); return; }
     const verbunden = rolle && (rolle.staende.length || rolle.kaeufer || rolle.leitung);
-    await schreibe(chat, `${verbunden ? '' : `${T[s].hilfe} ${SEITE}\n\n`}${hilfe(rolle, s)}\n\n${T[s].datenschutz}`);
+    await schreibe(chat, `${verbunden ? '' : `${T[s].hilfe} ${seite(s)}\n\n`}${hilfe(rolle, s)}\n\n${T[s].datenschutz}`);
     if (verbunden) await zeigeBefehle(chat, rolle, s);
   }
 
@@ -364,8 +363,8 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     const w = await telegram('setWebhook', { url, secret_token: await webhookGeheimnis(token), allowed_updates: ['message', 'callback_query', 'my_chat_member'] });
     for (const s of ['de', 'en']) await telegram('setMyCommands', { commands: befehle(null, s), ...(s === 'en' ? { language_code: 'en' } : {}) });
     for (const [sprache, kurz, lang] of [
-      ['', 'Bestellungen für die Stände am Ostbahnhof', 'Dieser Bot meldet Ständen am Ostbahnhof neue Bestellungen. Zum Verbinden im Stand-Zugang auf „Einwilligen und verbinden“ tippen: ' + SEITE],
-      ['en', 'Orders for the stalls at Ostbahnhof', 'This bot tells stalls at Ostbahnhof about new orders. To connect, tap “Agree and connect” in the stall login: ' + SEITE],
+      ['', 'Bestellungen für die Stände am Ostbahnhof', 'Dieser Bot meldet Ständen am Ostbahnhof neue Bestellungen. Zum Verbinden im Stand-Zugang auf „Einwilligen und verbinden“ tippen: ' + seite('de')],
+      ['en', 'Orders for the stalls at Ostbahnhof', 'This bot tells stalls at Ostbahnhof about new orders. To connect, tap “Agree and connect” in the stall login: ' + seite('en')],
     ]) {
       await telegram('setMyShortDescription', { short_description: kurz, language_code: sprache });
       await telegram('setMyDescription', { description: lang, language_code: sprache });

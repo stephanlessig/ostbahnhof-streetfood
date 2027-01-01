@@ -1,5 +1,6 @@
 // Bestätigung für den Käufer als Text und HTML.
 import { geld, summe } from './bot.js';
+import { seite } from './menue.js';
 
 const T = {
   de: {
@@ -25,7 +26,7 @@ const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 
 export function bestaetigung(d) {
   const s = d.sprache === 'en' ? 'en' : 'de', t = T[s];
-  const hallo = t.hallo(anrede(d.name)), url = `https://ostbahnhofstreetfood.de/#/bestellung/${d.code}`;
+  const hallo = t.hallo(anrede(d.name)), url = seite(s, `bestellung/${d.code}`);
   const teile = d.teile.map((x) => ({
     stand: x.stand_name ?? x.stand, um: t.um(x.abholung), cent: summe(x.gerichte),
     gerichte: x.gerichte.map((g) => ({
