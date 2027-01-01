@@ -92,3 +92,9 @@ test('Browser-Mitteilung: nur der Empfänger kann sie lesen, abgelaufene Adresse
   d.setAuthTag(b.slice(-16));
   assert.equal(Buffer.concat([d.update(b.slice(86, -16)), d.final()]).toString(), 'Nr. 41 ist fertig\x02');
 });
+
+test('Erinnerung ist sofort als solche erkennbar und bleibt nach der Antwort vermerkt', () => {
+  const a = { id: 'x', abholung: '12:15', test: true, status: 'offen', erinnert: '2027-01-01T11:00:00Z', positionen: [{ nummer: 1, gerichte: [{ name: 'A', anzahl: 1 }] }] };
+  assert.match(bestelltext(a, 'de', 'erinnerung'), /^⏰ ERINNERUNG/);
+  assert.match(bestelltext({ ...a, status: 'angenommen', beantwortet: '2027-01-01T11:03:00Z' }), /⏰ Erinnerung kam um 12:00 Uhr\n✅ Angenommen um 12:03 Uhr$/);
+});
