@@ -101,7 +101,7 @@ The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is enabling stalls
 
 Anyone using a stall login or the demo stall can choose to connect it to our Telegram bot. We then store the Telegram chat ID, the stall it belongs to, the language and the time of connection in our database at Supabase (section 3). The link for connecting contains a one-time code, which we store only as a check value (hash). It is valid for 15 minutes. With every message to the bot, Telegram also sends us the name, the username if there is one, and the message text. We do not store these in our database.
 
-We send orders with number, dishes, quantities and pick-up time to the chat. We store the order, the stall's answer, the times and the ID of the message sent. If a stall does not answer or reports a problem, we also receive a message via Telegram. We do not pass on guests' names. At present there are only test orders with made-up details.
+We send orders with number, first name or initials, dishes, quantities, prices and pick-up time to the chat. We store the order, the stall's answer, its progress (ready, picked up or no-show), the times and the ID of the message sent. If a stall does not answer or reports a problem, we also receive a message via Telegram. At present there are only test orders with made-up names and details.
 
 Telegram processes account data and messages under its own responsibility. Telegram states that it stores data of users from the European Economic Area in the Netherlands and may share it with companies of its group in the British Virgin Islands and Dubai. Messages with bots are not end-to-end encrypted. See the [Telegram privacy policy](https://telegram.org/privacy/eu) for details.
 

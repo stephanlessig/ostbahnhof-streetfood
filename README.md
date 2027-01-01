@@ -100,7 +100,9 @@ Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Ein Bestellsystem
 
 - Der Stand öffnet einen Einmal-Link (15 Minuten gültig) und tippt in Telegram auf „Starten“. Gespeichert wird nur die Chat-Kennung.
 - Antwortet niemand, folgt nach 5 Minuten eine Erinnerung und nach weiteren 5 eine Warnung an alle Chats von `_leitung`.
-- Ein Bestellsystem ruft später `streetfood_auftrag_neu(stand, '12:15', positionen)` auf. Namen von Gästen gehören nicht hinein.
+- Alle Bestellungen zu einer Abholzeit stehen in einer Nachricht. Bei mehreren Abholzeiten kommt zuerst eine Übersicht, `/heute` zeigt sie jederzeit. 10 Minuten vor der Abholung erinnert der Bot, wenn noch etwas offen ist.
+- Nach dem Annehmen gibt es je Bestellung Knöpfe für „fertig“, „abgeholt“ und „nicht erschienen“ (`supabase/bestellstatus.sql`).
+- Ein Bestellsystem ruft später `streetfood_auftraege_neu(stand, liste)` auf, das Format steht in `bestellstatus.sql`. Als Name genügt Vorname oder Kürzel.
 
 Einrichten: Bot bei [@BotFather](https://t.me/BotFather) anlegen, Token als Secret `STREETFOOD_TELEGRAM_TOKEN` in Supabase eintragen (nie ins Repo), Function ohne JWT-Prüfung veröffentlichen, dann einmal im SQL-Editor:
 

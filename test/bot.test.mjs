@@ -1,11 +1,11 @@
 // Telegram-Bot ohne Netz und Datenbank.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { baueBot, bestelltext, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
+import { baueBot, bestelltext, knoepfe, uebersicht, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
 
 const id = 'a'.repeat(32);
 const auftrag = { id, stand: 'a', abholung: '12:15', test: false, status: 'offen', positionen: [
-  { nummer: 27, gerichte: [{ name: 'Tee', anzahl: 2 }, { name: 'Brot', anzahl: 1 }] }, { nummer: 28, gerichte: [{ name: 'Tee', anzahl: 1 }] }] };
+  { nummer: 27, name: 'Lena', gerichte: [{ name: 'Tee', anzahl: 2, cent: 250 }, { name: 'Brot', anzahl: 1, cent: 300 }] }, { nummer: 28, name: 'Jo', gerichte: [{ name: 'Tee', anzahl: 1, cent: 250 }] }] };
 
 function aufbau({ rpc = {}, telegram = {} } = {}) {
   const log = [];
@@ -19,7 +19,9 @@ function aufbau({ rpc = {}, telegram = {} } = {}) {
 }
 
 test('Bestelltext: Gesamtmengen zuerst, dann Nummern, nie zu lang für Telegram', () => {
-  assert.equal(bestelltext(auftrag, 'de'), '2 Bestellungen für 12:15 Uhr\n\nInsgesamt:\n3 × Tee\n1 × Brot\n\nNr. 27: 2 × Tee, 1 × Brot\nNr. 28: 1 × Tee');
+  assert.equal(bestelltext(auftrag, 'de'), 'Abholung um 12:15 Uhr: 2 Bestellungen, 10,50 €\n\nInsgesamt:\n3 × Tee\n1 × Brot\n\nNr. 27, Lena\n2 × Tee, 5,00 €\n1 × Brot, 3,00 €\nZusammen: 8,00 €\n\nNr. 28, Jo\n1 × Tee, 2,50 €\nZusammen: 2,50 €');
+  // Fehlt ein Preis, steht keine Summe da.
+  assert.doesNotMatch(bestelltext({ ...auftrag, positionen: [{ nummer: 1, gerichte: [{ name: 'Tee', anzahl: 1 }] }] }, 'de'), /€|Zusammen/);
   assert.match(bestelltext({ ...auftrag, status: 'angenommen', beantwortet: '2026-07-05T10:00:00Z' }, 'en'), /Accepted at 12:00$/);
   const viel = { ...auftrag, positionen: Array.from({ length: 900 }, (_, i) => ({ nummer: i, gerichte: [{ name: `Gericht ${i % 300}`, anzahl: 1 }] })) };
   assert.ok(bestelltext(viel, 'de').length < 4096);
@@ -55,4 +57,13 @@ test('Verteiler meldet Erfolg, blockierte Chats und lässt Störungen für spät
   assert.deepEqual(await fertig({ ok: true, result: { message_id: 5 } }), { p_id: 1, p_ergebnis: 'ok', p_nachricht: 5 });
   assert.equal((await fertig({ ok: false, error_code: 403 })).p_ergebnis, 'weg');
   assert.equal(await fertig({ ok: false, error_code: 429 }), undefined);
+});
+
+test('Knöpfe folgen dem Bearbeitungsstand, Übersicht zählt nur Offenes', async () => {
+  const a = { ...auftrag, status: 'angenommen', beantwortet: '2026-07-05T10:00:00Z', zuletzt: [], positionen: [{ ...auftrag.positionen[0], status: 'fertig' }, auftrag.positionen[1]] };
+  assert.deepEqual(knoepfe(a).inline_keyboard.map((r) => r.map((k) => k.callback_data.replace(id, ''))), [['h::27', 'n::27'], ['f::28'], ['z:', 'p:']]);
+  assert.match(uebersicht([a]), /1 von 2 fertig\n\nNoch zu kochen:\n1 × Tee$/);
+  const { log, webhook } = aufbau({ rpc: { bot_status: true, bot_holen: [] } });
+  await webhook({ callback_query: { id: 'q', from: {}, data: `h:${id}:27`, message: { chat: { id: 7 } } } });
+  assert.deepEqual(log[0], ['bot_status', { p_chat: 7, p_auftrag: id, p_nummer: 27, p_tat: 'abgeholt' }]);
 });

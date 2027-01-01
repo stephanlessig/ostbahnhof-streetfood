@@ -37,7 +37,7 @@ create table public.streetfood_startcodes (
   stand text not null,
   bis timestamptz not null
 );
--- positionen: [{ "nummer": 27, "gerichte": [{ "name": "Pommes", "anzahl": 2 }] }], eine Zeile je Tüte, ohne Namen der Gäste.
+-- positionen: [{ "nummer": 27, "gerichte": [{ "name": "Pommes", "anzahl": 2 }] }], eine Zeile je Tüte.
 create table public.streetfood_auftraege (
   id text primary key default replace(gen_random_uuid()::text, '-', ''),
   stand text not null,

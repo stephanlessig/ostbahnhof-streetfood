@@ -1,7 +1,7 @@
 // Im Stand-Zugang: wie Bestellungen ankommen (Telegram, E-Mail-Kopie) und welche gerade offen sind.
 import { DEMO_ID } from './demo.js';
 import { rufe } from './server.js';
-import { L } from './sprache.js';
+import { euro, L } from './sprache.js';
 
 export function baueKanaele({ app, esc, datenschutz }) {
   let code, stand, d;
@@ -38,11 +38,23 @@ export function baueKanaele({ app, esc, datenschutz }) {
     if (erstes || JSON.stringify(d) !== vorher) male();
   }
 
-  const auftrag = (a) => `<li><p><b>${a.test ? 'TEST, ' : ''}${a.positionen.length} ${a.positionen.length === 1 ? L('Bestellung', 'order') : L('Bestellungen', 'orders')} ${L('für', 'for')} ${esc(a.abholung)}${L(' Uhr', '')}</b>
+  const knopf = (a, tat, text, nummer = '', hell = true) => `<button type="button" class="knopf ${hell ? 'hell' : ''}" data-tun="status" data-id="${esc(a.id)}" data-tat="${tat}" data-nummer="${esc(nummer)}">${text}</button>`;
+  const summe = (gerichte) => gerichte.some((g) => g.cent == null) ? null : gerichte.reduce((n, g) => n + g.anzahl * g.cent, 0);
+  const preis = (gerichte) => { const c = summe(gerichte); return c === null ? '' : euro(c); };
+
+  const position = (a, p) => `<li><p><b>${L('Nr.', 'No.')} ${esc(p.nummer)}${p.name ? `, ${esc(p.name)}` : ''}</b> ${{ fertig: L('fertig', 'ready'), abgeholt: L('abgeholt', 'picked up'), nicht_da: L('nicht erschienen', 'no-show') }[p.status] ?? ''}</p>
+    <p class="klein">${p.gerichte.map((g) => `${esc(g.anzahl)} × ${esc(g.name)} ${preis([g])}`).join('<br>')}${p.gerichte.length > 1 && preis(p.gerichte) ? `<br>${L('Zusammen', 'Total')} ${preis(p.gerichte)}` : ''}</p>
+    ${a.status === 'angenommen' && (!p.status || p.status === 'fertig') ? `<p class="taten">${p.status ? knopf(a, 'abgeholt', L('Abgeholt', 'Picked up'), p.nummer) + knopf(a, 'nicht_da', L('Nicht erschienen', 'No-show'), p.nummer) : knopf(a, 'fertig', L('Fertig zubereitet', 'Ready'), p.nummer)}</p>` : ''}</li>`;
+
+  const auftrag = (a) => {
+    const offen = a.positionen.filter((p) => !p.status).length;
+    return `<li><p><b>${a.test ? 'TEST, ' : ''}${L('Abholung um', 'Pick-up at')} ${esc(a.abholung)}${L(' Uhr', '')}</b><br>${a.positionen.length} ${a.positionen.length === 1 ? L('Bestellung', 'order') : L('Bestellungen', 'orders')} ${preis(a.positionen.flatMap((p) => p.gerichte))},
       ${{ offen: L('wartet auf Antwort', 'waiting for an answer'), angenommen: L('angenommen', 'accepted'), problem: L('Problem gemeldet', 'problem reported') }[a.status]}</p>
-    <p class="klein">${a.positionen.map((p) => `${L('Nr.', 'No.')} ${esc(p.nummer)}: ${p.gerichte.map((g) => `${esc(g.anzahl)} × ${esc(g.name)}`).join(', ')}`).join('<br>')}</p>
-    <p class="taten">${a.status !== 'angenommen' ? `<button type="button" class="knopf" data-tun="auftrag" data-id="${esc(a.id)}" data-status="angenommen">${L('Annehmen', 'Accept')}</button>` : ''}
-      ${a.status !== 'problem' ? `<button type="button" class="knopf hell" data-tun="auftrag" data-id="${esc(a.id)}" data-status="problem">${L('Problem melden', 'Report a problem')}</button>` : ''}</p></li>`;
+    <ul>${a.positionen.map((p) => position(a, p)).join('')}</ul>
+    <p class="taten">${a.status !== 'angenommen' ? `<button type="button" class="knopf" data-tun="auftrag" data-id="${esc(a.id)}" data-status="angenommen">${L('Annehmen', 'Accept')}</button>` : offen > 1 ? knopf(a, 'fertig', L('Alle fertig', 'All ready'), '', false) : ''}
+      ${a.zurueck ? knopf(a, 'zurueck', L('Letzten Schritt zurück', 'Undo last step')) : ''}
+      ${a.status !== 'problem' && offen ? `<button type="button" class="knopf hell" data-tun="auftrag" data-id="${esc(a.id)}" data-status="problem">${L('Problem melden', 'Report a problem')}</button>` : ''}</p></li>`;
+  };
 
   function telegram() {
     if (!d.bot) return `<p>${L('Telegram ist noch nicht eingerichtet.', 'Telegram is not set up yet.')}</p>`;
@@ -112,6 +124,7 @@ export function baueKanaele({ app, esc, datenschutz }) {
     'mail-weg': () => tue(async () => { await rufe('mail_setzen', { p_code: code, p_mail: '' }); return L('Adresse gelöscht', 'Address deleted'); }),
     testbestellung: () => tue(async () => ({ ok: L('Testbestellung ist unterwegs', 'Test order is on its way'), warten: L('Bitte warte 30 Sekunden', 'Please wait 30 seconds') }[await rufe('stand_test', { p_code: code })]
       ?? L('Bitte zuerst einen Weg einschalten', 'Please switch on a channel first'))),
+    status: (k) => tue(async () => await rufe('stand_status', { p_code: code, p_auftrag: k.id, p_nummer: k.nummer ? +k.nummer : null, p_tat: k.tat }) ? L('Gespeichert', 'Saved') : L('Diese Bestellung gibt es nicht mehr', 'This order no longer exists')),
     auftrag: (k) => tue(async () => await rufe('stand_antwort', { p_code: code, p_auftrag: k.id, p_status: k.status }) ? L('Gespeichert', 'Saved') : L('Diese Bestellung gibt es nicht mehr', 'This order no longer exists')),
   };
   return { oeffne, aktionen };
