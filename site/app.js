@@ -74,6 +74,7 @@ function sprich(s) {
   wahl.setAttribute('aria-label', L('Sprache', 'Language'));
   wahl.innerHTML = flaggen();
   // Die Anmeldung steht fest in index.html, dort trägt data-en die englische Fassung.
+  document.querySelectorAll('#recht a').forEach((a) => { a.href = a.href.replace(/(\.en)?\.html$/, L('.html', '.en.html')); });
   document.querySelectorAll('[data-en]').forEach((el) => { el.dataset.de ??= el.textContent; el.textContent = el.dataset[sprache]; });
 }
 sprich(speicher.lies('sprache') ?? (/^de/i.test(navigator.language) ? 'de' : 'en'));
@@ -191,7 +192,7 @@ function uebersicht() {
   setzeTageszeit();
   const da = modell.staende.filter((s) => !s.zuPruefen);
   const offen = da.filter((s) => statusVon(s).art === 'offen').length;
-  app.innerHTML = `<header class="held">${szene()}<div class="breite"><h1>Ostbahnhof Streetfood</h1>
+  app.innerHTML = `<header class="held">${szene()}<div class="breite"><h1><img class="logo" src="logo/${document.documentElement.dataset.zeit === 'nacht' ? 'dunkel' : 'hell'}.svg" alt="Ostbahnhof Streetfood" width="484" height="136"></h1>
       <p>${da.length} ${L('Stände', 'stalls')}, ${offen ? L(`${offen} davon jetzt geöffnet`, `${offen} open now`) : L('gerade alle geschlossen', 'all closed right now')}</p></div></header>
     ${nav('')}
     <main class="breite">
@@ -330,13 +331,15 @@ function kartenSeite() {
   baueKarte();
 }
 
+const datenschutz = () => document.getElementById('recht').hidden ? '' : ` <a href="${L('datenschutz.html', 'datenschutz.en.html')}">${L('Mehr in der Datenschutzerklärung', 'More in the privacy policy')}</a>.`;
+
 async function baueKarte() {
   const ort = app.querySelector('#karte');
   if (!dienst) {
     ort.innerHTML = `${plan()}<div class="frage"><div><h2>${L('Karte laden?', 'Load the map?')}</h2>
       <p>${L('Der gewählte Kartendienst erhält deine IP-Adresse, Angaben zu deinem Browser und den angezeigten Ausschnitt.', 'The map service you choose will receive your IP address, information about your browser and the area shown.')}</p>
       ${googleMoeglich ? `<p>${L('Google kann dabei Cookies setzen und Daten in die USA übertragen. Vorher fragt dein Browser bei unserem Zähler (Supabase) an, ob das Gratis-Kontingent reicht. Wenn nicht, erscheint OpenStreetMap.', 'Google may set cookies and transfer data to the USA. Before that, your browser asks our counter (Supabase) whether the free quota is sufficient. If not, OpenStreetMap appears instead.')} Google: ${link('https://maps.google.com/help/terms_maps/', L('Nutzungsbedingungen', 'terms'))}, ${link('https://policies.google.com/privacy', L('Datenschutz', 'privacy'))}.</p>` : ''}
-      <p>${L('Deine Wahl gilt auch für spätere Besuche. Unter der Karte kannst du sie jederzeit widerrufen.', 'Your choice also applies to later visits. You can withdraw it at any time below the map.')}</p>
+      <p>${L('Deine Wahl gilt auch für spätere Besuche. Unter der Karte kannst du sie jederzeit widerrufen.', 'Your choice also applies to later visits. You can withdraw it at any time below the map.')}${datenschutz()}</p>
       <p class="taten">${googleMoeglich ? '<button type="button" class="knopf" data-tun="dienst" data-dienst="google">Google Maps</button>' : ''}<button type="button" class="knopf ${googleMoeglich ? 'hell' : ''}" data-tun="dienst" data-dienst="osm">${googleMoeglich ? 'OpenStreetMap' : L('OpenStreetMap laden', 'Load OpenStreetMap')}</button></p></div></div>`;
     return;
   }

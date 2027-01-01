@@ -1,0 +1,92 @@
+# Privacy policy
+
+Last updated: {{DATUM}}
+
+This is a translation for convenience. The German version prevails.
+
+## At a glance
+
+- This website uses no analytics or advertising services and needs no user account.
+- Your favourites and shortlist stay in your browser.
+- Maps from Google Maps or OpenStreetMap load only after you agree.
+
+## 1. Controller
+
+{{NAME}}, {{STRASSE}}, {{PLZ}} Berlin, Germany  
+Email: {{EMAIL}}  
+
+## 2. Visiting the website (GitHub Pages)
+
+The website is hosted on GitHub Pages, a service of GitHub, Inc., 88 Colin P. Kelly Jr. St., San Francisco, CA 94107, USA, and GitHub B.V., Prins Bernhardplein 200, 1097 JB Amsterdam, Netherlands. When you open the website, your browser sends GitHub the data that is technically necessary: IP address, time, requested file, and information about your browser and operating system. GitHub states that it stores the IP address for security purposes. We have no access to these logs. GitHub does not state a fixed retention period.
+
+The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to provide the website securely and reliably.
+
+Data may be transferred to the USA in the process. GitHub states that it participates in the EU-U.S. Data Privacy Framework, which is covered by an adequacy decision of the European Commission (Art. 45 GDPR). See the [GitHub privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement) for details.
+
+The fonts and software libraries used by this website are hosted in the same place. No other providers are contacted for them.
+
+## 3. Storage in your browser
+
+The website stores the following in your browser's local storage. It is not sent to us.
+
+| Entry | Content | When |
+| --- | --- | --- |
+| osf-favoriten | your favourite stalls | when you mark a stall as a favourite |
+| osf-zettel | dishes and quantities on your shortlist | when you add a dish |
+| osf-karte | chosen map service | when you load a map |
+| osf-sprache | chosen language | when you switch the language |
+| osf-passwort | access password | only if you choose to remember it on this device |
+
+The entries remain until you remove them on the website or delete the website data in your browser. Storage is strictly necessary to provide the function you asked for (§ 25(2) no. 2 TDDDG, the German Telecommunications Digital Services Data Protection Act).
+
+## 4. Maps
+
+Maps load only when you choose a service on the map page. The legal basis is your consent (Art. 6(1)(a) GDPR, § 25(1) TDDDG). Your choice also applies to later visits. You can withdraw it at any time with effect for the future by choosing “Stop loading the map” below the map. You can use the list of stalls without a map.
+
+### OpenStreetMap
+
+If you choose OpenStreetMap, your browser loads map images from servers of the OpenStreetMap Foundation, St John's Innovation Centre, Cowley Road, Cambridge, CB4 0WS, United Kingdom. The foundation receives your IP address, information about your browser, device and operating system, the address of this website and the map section shown. The European Commission has adopted an adequacy decision for the United Kingdom. The foundation uses a global content delivery network (CDN), so servers in other countries may also respond. See the [OpenStreetMap Foundation privacy policy](https://osmfoundation.org/wiki/Privacy_Policy) for details.
+
+### Google Maps
+
+If you choose Google Maps, your browser loads the map from Google. For users in the European Economic Area, the controller is Google Ireland Limited, Gordon House, Barrow Street, Dublin 4, Ireland. Google receives your IP address, information about your browser and device, the address of this website and how you use the map. Google may use cookies and similar storage technologies and may link data to your Google account if you are signed in. Google processes the data as a separate controller.
+
+Data may be transferred to the USA. Google states that it is certified under the EU-U.S. Data Privacy Framework. Use of the map is subject to the [Google Maps additional terms of service](https://maps.google.com/help/terms_maps/) and the [Google privacy policy](https://policies.google.com/privacy).
+
+If Google Maps is unavailable or our daily quota is used up, OpenStreetMap is shown instead. Your consent to Google Maps includes this replacement.
+
+### Counter for Google Maps
+
+Before a Google map loads, your browser asks our database whether the daily quota is sufficient. The database only holds the number of maps loaded per day and nothing about individual people. It is operated by Supabase Pte. Ltd., Singapore, as our processor (Art. 28 GDPR), with the server located in Ireland. Supabase's technical logs may contain your IP address, approximate location and browser information. We can view them there for up to one day.
+
+The legal basis is your consent to loading the Google map. Where Supabase processes data in Singapore or the USA, the European Commission's standard contractual clauses apply (Art. 46(2)(c) GDPR). See the [Supabase privacy policy](https://supabase.com/privacy) for details.
+
+## 5. Links to other providers
+
+This website links to other services, such as Google Maps for directions, Instagram, TikTok, Facebook, delivery services and the stalls' own websites. The provider only receives data from you when you click a link. Its own privacy policy then applies.
+
+## 6. Contact by email or phone
+
+If you write to us or call us, we process your details to deal with your request. The legal basis is Art. 6(1)(f) GDPR, and our legitimate interest is answering you. If your request concerns a contract, Art. 6(1)(b) GDPR applies. Emails reach us through our domain and email provider and are forwarded to a mailbox at Google (Gmail). Data may be transferred to the USA in the process. Google states that it is certified under the EU-U.S. Data Privacy Framework. We delete the details once the matter is settled and no statutory retention duties apply.
+
+## 7. Information about the stalls and their operators
+
+We publish each stall's name, location, menu, prices, opening hours, business contact details and, where known, the business behind it. For sole traders, this can be personal data.
+
+- Source: publicly available sources such as websites, social media profiles, map services, delivery platforms and notices at the stall, as well as information from the operators themselves.
+- Purpose: informing guests about what is on offer at the square.
+- Legal basis: Art. 6(1)(f) GDPR. Our legitimate interest is a complete and accurate directory. Where operators have consented to publication, for example of photos, Art. 6(1)(a) GDPR applies.
+- Recipients: all visitors to the website, worldwide.
+- Duration: for as long as the stall is listed on the website. We correct or remove information at the operator's request. An email is enough.
+
+## 8. Your rights
+
+You have the right of access (Art. 15 GDPR), rectification (Art. 16), erasure (Art. 17), restriction of processing (Art. 18) and data portability (Art. 20). You can withdraw consent at any time (Art. 7(3)). Processing carried out before the withdrawal remains lawful. An email to {{EMAIL}} is enough.
+
+**Right to object (Art. 21 GDPR): Where we process data on the basis of Art. 6(1)(f) GDPR, you can object at any time on grounds relating to your particular situation.**
+
+You can also complain to a data protection supervisory authority (Art. 77 GDPR), for example the Berlin Commissioner for Data Protection and Freedom of Information, Alt-Moabit 59-61, 10555 Berlin, Germany, [mailbox@datenschutz-berlin.de](mailto:mailbox@datenschutz-berlin.de), [www.datenschutz-berlin.de](https://www.datenschutz-berlin.de/).
+
+## 9. Further information
+
+You are not obliged to provide us with data. Without the technically necessary data described in section 2, however, the website cannot be opened. We do not carry out automated decision-making or profiling. If the website changes, we will update this policy.

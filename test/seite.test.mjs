@@ -7,6 +7,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { entschluesseln, saltAus, schluesselAus } from '../site/krypto.js';
 import { baueModell, berlinJetzt, entpacke, lageplan, oeffnung, packe, suche, texte, zeitraeume, zettel, zettelKey } from '../site/modell.js';
+import { fuelle, html } from '../scripts/recht.mjs';
 import { datum, euro, setzeSprache } from '../site/sprache.js';
 
 const stand = (id, extra = {}) => ({
@@ -124,6 +125,17 @@ test('Verschlüsseln und Entschlüsseln erhält Daten und Fotos', async () => {
   assert.equal(await readFile(path.join(tmp, 'aus/fotos/a/tee.jpg'), 'utf8'), 'bild-eins');
   assert.equal(await readFile(path.join(tmp, 'aus/fotos/_platz/platz.png'), 'utf8'), 'bild-drei');
   assert.equal(await readFile(path.join(tmp, 'aus/fotos/a/wagen.jpg'), 'utf8'), 'bild-zwei');
+});
+
+test('Rechtstexte werden vollständig gefüllt und sicher ausgegeben', async () => {
+  assert.equal(html('# A <b>\n\nX  \nY [z](https://example.org) **w**\n\n- a\n- b\n\n| k |\n| --- |\n| v |'),
+    '<h1>A &#60;b&#62;</h1>\n<p>X<br>Y <a href="https://example.org">z</a> <b>w</b></p>\n<ul><li>a</li><li>b</li></ul>\n<div class="tabelle"><table><tr><th scope="col">k</th></tr><tr><td>v</td></tr></table></div>');
+  assert.throws(() => fuelle('{{NAME}} {{PLZ}}', { NAME: 'x' }), /PLZ fehlt/);
+  const angaben = { NAME: 'Test', STRASSE: 'Weg 1', PLZ: '00000', EMAIL: 'a@example.org', TELEFON: '0', DATUM: '2026-01-31' };
+  for (const n of ['impressum.de', 'impressum.en', 'datenschutz.de', 'datenschutz.en']) {
+    const t = html(fuelle(await readFile(`recht/${n}.md`, 'utf8'), angaben));
+    assert.doesNotMatch(t, /\{\{|\[[^\]]*\]|\*\*|\|/, n);
+  }
 });
 
 test('Keine Klartext-Daten sind eingecheckt, Seite sperrt Suchmaschinen', async () => {

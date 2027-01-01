@@ -36,6 +36,14 @@ Die Flaggen oben rechts schalten die Sprache um. Beim ersten Besuch entscheidet 
 - **Oberfläche:** Beide Fassungen stehen im Code nebeneinander, etwa `L('Stände', 'Stalls')`.
 - **Inhalte:** `daten/en.json` ordnet jedem deutschen Text aus `daten/staende.json` die englische Fassung zu. `npm run verschluesseln` listet Texte ohne Übersetzung auf, sie erscheinen sonst auch auf Englisch deutsch.
 
+## Logo
+
+`site/logo/` enthält `hell.svg` (dunkle Schrift, für Tag und Abend), `dunkel.svg` (helle Schrift, für die Nacht), `symbol.svg` und `symbol-180.png` (Symbole für Browser und Handy). Zum Austauschen die Dateien unter gleichem Namen ersetzen. `width` und `height` in `site/index.html` und `site/app.js` geben das Seitenverhältnis an.
+
+## Impressum und Datenschutz
+
+Die Texte stehen mit Platzhaltern in `recht/`. Name, Anschrift und Kontakt kommen beim Veröffentlichen aus dem Actions-Secret `RECHT_ANGABEN` (Format in `scripts/recht.mjs`). Solange es fehlt, erscheint die Seite ohne diese Texte und ohne Links darauf. Neue Dienste oder gespeicherte Daten gehören auch in die Datenschutzerklärung.
+
 ## Aufbau
 
 | Pfad | Aufgabe |
