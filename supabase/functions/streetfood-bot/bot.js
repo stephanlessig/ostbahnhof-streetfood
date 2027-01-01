@@ -1,6 +1,5 @@
 // Telegram-Bot und E-Mail-Kopie für die Stände. Netz und Datenbank kommen von außen, damit sich alles testen lässt.
 import { meldungFragen, problemZeile, PROBLEM } from './problem.js';
-import { LOGO } from './logo.js';
 import { bestaetigung } from './mail.js';
 import { seite, befehle, hilfe, kaeuferStatus, MENUE, MENUE_ZU_TAT, spaeterKnoepfe, spaeterText, standMenue, standTitel, umsatz, welcher } from './menue.js';
 import { neuesPaar, sendePush } from './push.js';
@@ -127,12 +126,12 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
   }
   const schreibe = (chat, text, extra) => telegram('sendMessage', { chat_id: chat, text, link_preview_options: { is_disabled: true }, ...extra });
 
-  async function sendeMail(id, an, betreff, text, html) {
+  async function sendeMail(id, an, betreff, text, html, bilder = {}) {
     const r = await hole('https://api.resend.com/emails', {
       method: 'POST', signal: AbortSignal.timeout(10_000),
       headers: { Authorization: `Bearer ${mailKey}`, 'Content-Type': 'application/json', 'Idempotency-Key': `streetfood-${id}` },
       body: JSON.stringify({ from: mailVon, to: [an], subject: betreff, text,
-        ...(html && { html, attachments: [{ filename: 'logo.png', content: LOGO, content_type: 'image/png', content_id: 'logo' }] }) }),
+        ...(html && { html, attachments: Object.entries(bilder).map(([name, content]) => ({ filename: `${name}.png`, content, content_type: 'image/png', content_id: name })) }) }),
     });
     return r.ok ? 'ok' : r.status === 422 ? 'nie' : null;
   }
@@ -159,8 +158,8 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
           `Dein Code für die E-Mail-Kopie deiner Bestellungen: ${x.inhalt}\nGib ihn im Stand-Zugang ein. Er gilt eine Stunde.\nWenn du das nicht warst, ignoriere diese E-Mail.\n\nYour code for email copies of your orders: ${x.inhalt}\nEnter it in the stall login. It is valid for one hour.\nIf this was not you, ignore this email.`)];
       }
       if (x.art === 'kaeufermail') {
-        const { betreff, text, html } = bestaetigung(JSON.parse(x.inhalt));
-        return [await sendeMail(x.id, x.ziel, betreff, text, html)];
+        const { betreff, text, html, bilder } = bestaetigung(JSON.parse(x.inhalt));
+        return [await sendeMail(x.id, x.ziel, betreff, text, html, bilder)];
       }
       return [await sendeMail(x.id, x.ziel, `${a.test ? 'TEST: ' : ''}${titel(a, 'de')}`,
         `${bestelltext(a, 'de', x.art)}\n\nAnnehmen oder Problem melden: ${seite('de')}`)];

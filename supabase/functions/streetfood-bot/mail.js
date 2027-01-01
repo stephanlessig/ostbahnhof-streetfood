@@ -1,5 +1,6 @@
 // Bestätigung für den Käufer als Text und HTML.
 import { geld, summe } from './bot.js';
+import { LOGO, SYMBOLE } from './logo.js';
 import { seite } from './menue.js';
 
 const T = {
@@ -28,7 +29,7 @@ export function bestaetigung(d) {
   const s = d.sprache === 'en' ? 'en' : 'de', t = T[s];
   const hallo = t.hallo(anrede(d.name)), url = seite(s, `bestellung/${d.code}`);
   const teile = d.teile.map((x) => ({
-    stand: x.stand_name ?? x.stand, um: t.um(x.abholung), cent: summe(x.gerichte),
+    stand: x.stand_name ?? x.stand, symbol: Object.hasOwn(SYMBOLE, x.stand) ? x.stand : 'stand', um: t.um(x.abholung), cent: summe(x.gerichte),
     gerichte: x.gerichte.map((g) => ({
       was: `${g.anzahl} × ${(s === 'en' && g.name_en) || g.name}`,
       preis: g.cent == null ? '' : `${g.anzahl > 1 ? `${g.anzahl} × ${geld(g.cent, s)} = ` : ''}${geld(g.anzahl * g.cent, s)}`,
@@ -43,16 +44,16 @@ export function bestaetigung(d) {
   const html = `<!doctype html><html lang="${s}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta name="format-detection" content="telephone=no,date=no,address=no,email=no"></head>
 <body style="margin:0;padding:0;background:#fff3dc;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#fff3dc;"><tr><td align="center" style="padding:24px 12px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;background:#ffffff;border-radius:16px;font-family:Figtree,Arial,sans-serif;font-size:16px;line-height:1.5;color:#2b1512;"><tr><td style="padding:24px;">
-<img src="cid:logo" width="72" height="72" alt="Ostbahnhof Streetfood" style="display:block;margin:0 0 16px;">
 <p style="margin:0 0 12px;">${esc(hallo)}</p>${d.test ? `<p style="margin:0 0 12px;color:#6d544d;">${t.test}</p>` : ''}
 <p style="margin:0 0 20px;font-size:20px;"><b>${esc(t.nummer(d.nummer))}</b></p>
 ${teile.map((x) => `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:0 0 20px;border-top:2px solid #ecdccb;">
-<tr><td colspan="2" style="padding:12px 0 4px;"><b>${esc(x.stand)}</b><br>${esc(x.um)}</td></tr>
+<tr><td colspan="2" style="padding:12px 0 4px;"><img src="cid:${x.symbol}" width="20" height="20" alt="" style="vertical-align:middle;margin:-2px 8px 0 0;"><b>${esc(x.stand)}</b><br>${esc(x.um)}</td></tr>
 ${x.gerichte.map((g) => `<tr><td style="${zelle}">${esc(g.was)}</td><td align="right" style="${zelle}padding-left:12px;white-space:nowrap;">${esc(g.preis)}</td></tr>`).join('\n')}
 ${x.cent === null ? '' : `<tr><td style="${zelle}"><b>${t.zahlen}</b></td><td align="right" style="${zelle}padding-left:12px;white-space:nowrap;"><b>${geld(x.cent, s)}</b></td></tr>`}</table>`).join('\n')}
 <p style="margin:0 0 24px;"><a href="${esc(url)}" style="display:inline-block;padding:12px 22px;border-radius:24px;background:#2b1512;color:#ffffff;text-decoration:none;font-weight:bold;">${t.knopf}</a></p>
-<p style="margin:0 0 24px;">${t.gruss.replace('\n', '<br>')}</p>
+<p style="margin:0 0 12px;">${t.gruss.replace('\n', '<br>')}</p>
+<img src="cid:logo" width="72" height="72" alt="Ostbahnhof Streetfood" style="display:block;margin:0 0 24px;">
 <p style="margin:0;font-size:13px;color:#6d544d;">${t.fuss} <a href="${t.datenschutzUrl}" style="color:#6d544d;">${t.datenschutz}</a></p>
 </td></tr></table></td></tr></table></body></html>`;
-  return { betreff: `${d.test ? 'TEST: ' : ''}${t.betreff(d.nummer)}`, text, html };
+  return { betreff: `${d.test ? 'TEST: ' : ''}${t.betreff(d.nummer)}`, text, html, bilder: { logo: LOGO, ...Object.fromEntries(teile.map((x) => [x.symbol, SYMBOLE[x.symbol]])) } };
 }

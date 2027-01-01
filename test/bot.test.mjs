@@ -120,6 +120,9 @@ test('Bestätigung per E-Mail: Anrede, Einzelpreise, Sprache und Gruß', () => {
   assert.match(en.text, /^Hello Lena,\n/);
   assert.match(en.text, /2 × Tea: 2 × /);
   assert.doesNotMatch(en.text + en.html, /Hallo|Abholung|Grüße/);
+  assert.deepEqual(Object.keys(de.bilder), ['logo', 'stand']);
+  for (const [, cid] of de.html.matchAll(/src="cid:([^"]+)"/g)) assert.ok(de.bilder[cid], cid);
+  assert.ok(de.html.indexOf('cid:logo') > de.html.indexOf('Streetfood Markt'));
   assert.match(de.html, /\.de\/#\/bestellung\/c0de"/);
   assert.match(en.html, /\.de\/en\/#\/bestellung\/c0de"/);
 });
