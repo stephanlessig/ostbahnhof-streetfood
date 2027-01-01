@@ -55,6 +55,10 @@ Die Texte stehen mit Platzhaltern in `recht/`. Name, Anschrift und Kontakt komme
 | `site/bilder.js` | Gezeichnete Platzhalter und Marktszene |
 | `site/config.js` | Öffentliche Einstellungen, etwa für Google Maps |
 | `site/krypto.js` | Verschlüsselung für Browser und Skripte |
+| `site/runden.js`, `site/zugang.js` | Büro-Runde und Stand-Zugang |
+| `site/server.js` | Aufrufe der Datenbank |
+| `site/demo.js` | Erfundener Demo-Stand |
+| `site/sw.js` | Nutzung ohne Netz |
 | `scripts/` | Ver- und Entschlüsseln der Inhalte |
 
 ## Karte
@@ -63,7 +67,33 @@ Die Karte lädt erst nach Zustimmung. Ohne Eintrag in `site/config.js` nutzt sie
 
 ## Merkzettel und Bestellungen
 
-Jedes Gericht hat im Datenmodell eine eindeutige ID und Preise in Cent. Der Merkzettel rechnet damit über mehrere Stände hinweg und liegt nur im Browser. Favoriten ebenso. Bestellungen brauchen zusätzlich einen Server, GitHub Pages liefert nur statische Dateien.
+Jedes Gericht hat im Datenmodell eine eindeutige ID und Preise in Cent. Der Merkzettel rechnet damit über mehrere Stände hinweg und liegt nur im Browser, Favoriten ebenso. Bestellen und bezahlen kann man auf der Seite nicht.
+
+## Datenbank für Büro-Runde und Stand-Zugang
+
+Beides nutzt die Supabase-Datenbank des Berlin Apartment Finder, mit eigenen Tabellen (`supabase/runden-und-staende.sql`). Die Tabellen sind gesperrt, der Browser erreicht nur die Funktionen daraus. Fällt die Datenbank aus, läuft der Rest der Seite weiter.
+
+- **Büro-Runde:** Der Browser verschlüsselt Titel, Namen und Gerichte. Der Schlüssel steht nur im geteilten Link hinter dem `#` und erreicht den Server nie. Unverschlüsselt liegen dort nur Zeitpunkte, ob die Runde geschlossen ist, und gehashte Codes. Nach drei Tagen löscht ein stündlicher Auftrag die Runde.
+- **Stand-Zugang** (`#/zugang`): Ein Stand ändert Preise, Tagesgericht, Ausverkauftes, Hinweis und „heute geschlossen“. Preise gelten, bis der Stand sie wieder ändert, alles andere bis Mitternacht. Der Demo-Stand ist erfunden, steht in keiner Liste und setzt sich nach 24 Stunden zurück.
+- **Codes:** `daten/server.json` enthält `seite` (Lesecode der Website), `demo` (Code des Demo-Stands) und `mail` (Adresse für „Preis stimmt nicht?“). Die Datei wird mit den Inhalten verschlüsselt. Codes echter Stände gehören nicht hinein.
+
+Neuer Code für einen Stand, auszuführen im SQL-Editor von Supabase:
+
+```sh
+CODE=$(node -p "crypto.randomBytes(12).toString('base64url')"); echo "$CODE"
+printf %s "$CODE" | sha256sum   # diesen Hash eintragen, den Code nur dem Stand geben
+```
+
+```sql
+insert into streetfood_zugaenge (hash, stand) values ('<hash>', '<stand-id>');
+-- Zugang und alle Angaben eines Standes löschen:
+delete from streetfood_zugaenge where stand = '<stand-id>';
+delete from streetfood_staende where stand = '<stand-id>';
+```
+
+## App und Nutzung ohne Netz
+
+`site/app.webmanifest` macht die Seite auf dem Startbildschirm ablegbar. Den Service Worker (`site/sw.js`) schaltet jede Person selbst unter „App fürs Handy“ ein, vorher wird nichts zwischengespeichert. Neue Dateien der Seite gehören in die Liste in `sw.js`, `npm test` prüft das.
 
 ## Veröffentlichung
 

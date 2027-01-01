@@ -30,3 +30,25 @@ export async function entschluesseln(schluessel, datei) {
   const iv = datei.slice(SALT, SALT + IV);
   return new Uint8Array(await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, schluessel, datei.slice(SALT + IV)));
 }
+
+/* Büro-Runde: Inhalte liegen verschlüsselt beim Server, der Schlüssel steht nur im geteilten Link. */
+
+export const zuText = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const zuBytes = (text) => Uint8Array.from(atob(text.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
+export const zufallsText = (bytes) => zuText(crypto.getRandomValues(new Uint8Array(bytes)));
+const rundenSchluessel = (text) => crypto.subtle.importKey('raw', zuBytes(text), 'AES-GCM', false, ['encrypt', 'decrypt']);
+
+export async function versiegle(schluesselText, wert) {
+  const iv = crypto.getRandomValues(new Uint8Array(IV));
+  const daten = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await rundenSchluessel(schluesselText),
+    new TextEncoder().encode(JSON.stringify(wert))));
+  const alles = new Uint8Array(IV + daten.length);
+  alles.set(iv, 0);
+  alles.set(daten, IV);
+  return zuText(alles);
+}
+export async function entsiegle(schluesselText, text) {
+  const alles = zuBytes(text);
+  return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: alles.slice(0, IV) },
+    await rundenSchluessel(schluesselText), alles.slice(IV))));
+}

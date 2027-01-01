@@ -42,13 +42,15 @@ const fotosVon = (roh) => [...(roh.markt.eigene_fotos ?? []), ...roh.staende.fla
   ...(s.eigene_fotos ?? []), ...s.speisekarte.kategorien.flatMap((k) => k.gerichte.flatMap((g) => g.foto ?? []))])];
 
 // roh.en: { "<deutscher Text>": "<englischer Text>" }. Ohne Eintrag bleibt der deutsche Text stehen.
-export function baueModell(roh) {
+// live: { "<stand-id>": { daten, geaendert } }, von den Ständen selbst eingetragen (streetfood_live).
+export function baueModell(roh, live = {}, heute = berlinTag()) {
   const englisch = (text) => roh.en?.[text] ?? text;
   const t = (text) => L(text, englisch(text));
   const felder = (o, namen) => Object.fromEntries(namen.filter((f) => o[f]).map((f) => [f, t(o[f])]));
   const foto = (f) => f?.nachweis ? { ...f, nachweis: { ...f.nachweis, alt: t(f.nachweis.alt), text: L(f.nachweis.text,
     f.nachweis.text.replace(/^Symbolbild:/, 'Sample photo:').replace(/^Foto:/, 'Photo:').replace(/, verkleinert$/, ', resized')) } } : f ?? null;
   const staende = roh.staende.map((s) => {
+    const eigen = Object.hasOwn(live, s.id) ? pruefeLive(live[s.id].daten, heute) : null;
     const vergeben = new Map();
     const kategorien = s.speisekarte.kategorien.map((k) => ({
       name: t(k.kategorie),
@@ -56,16 +58,24 @@ export function baueModell(roh) {
         const basis = `${s.id}/${slug(k.kategorie)}/${slug(g.name)}`;
         const n = (vergeben.get(basis) ?? 0) + 1;
         vergeben.set(basis, n);
+        const id = n === 1 ? basis : `${basis}-${n}`;
+        const grund = preise(g, t);
+        const neu = (grund.length ? grund : [{ name: null, variante: null, cent: null }]).map((p) => {
+          const c = eigen?.preise[`${id}|${p.variante ?? ''}`];
+          return { ...p, grundCent: p.cent, ...(c == null ? {} : { cent: c, live: true }) };
+        }).filter((p) => p.cent != null);
+        const vomStand = neu.length > 0 && neu.every((p) => p.live);
         return {
-          id: n === 1 ? basis : `${basis}-${n}`,
+          id,
           name: t(g.name),
           // So steht das Gericht am Stand, hilfreich beim Bestellen.
           original: t(g.name) === g.name ? null : g.name,
           hinweis: t(g.hinweis) ?? null,
           suchtext: falte(`${k.kategorie} ${g.name} ${g.hinweis ?? ''} ${englisch(k.kategorie)} ${englisch(g.name)} ${englisch(g.hinweis) ?? ''}`),
-          preise: preise(g, t),
-          ab: Boolean(g.ab_preis),
-          unsicher: Boolean(g.preis_unsicher),
+          preise: neu,
+          ab: Boolean(g.ab_preis) && !vomStand,
+          unsicher: Boolean(g.preis_unsicher) && !vomStand,
+          aus: eigen?.heute.aus.includes(id) ?? false,
           foto: foto(g.foto),
           ernaehrung: ernaehrung(`${k.kategorie} ${g.name} ${g.hinweis ?? ''}`),
           nebenbei: NEBENBEI.test(`${k.kategorie} ${/^extra /i.test(g.name) ? 'extras' : ''}`),
@@ -84,6 +94,7 @@ export function baueModell(roh) {
       anzeigename: t(s.kurzname ?? s.name),
       originalname: t(s.kurzname ?? s.name) === (s.kurzname ?? s.name) ? null : s.kurzname ?? s.name,
       kategorien,
+      live: eigen && { ...eigen.heute, preise: Object.keys(eigen.preise).length > 0, geaendert: live[s.id].geaendert, roh: eigen },
       pause: /vorübergehend/.test(s.status),
       // Nur „sicher“ und „wahrscheinlich …“ zählen, nicht „unklar“ oder „wahrscheinlich nicht mehr …“.
       zuPruefen: !/^(sicher|wahrscheinlich(?! nicht))/.test(s.zugehoerigkeit_markt),
@@ -96,6 +107,30 @@ export function baueModell(roh) {
   staende.sort((a, b) => a.zuPruefen - b.zuPruefen || b.koordinaten.lat - a.koordinaten.lat);
   staende.forEach((s, i) => { s.nummer = i + 1; });
   return { markt: { ...roh.markt, eigene_fotos: (roh.markt.eigene_fotos ?? []).map(foto) }, stand: roh.meta.abgerufen_am, staende };
+}
+
+const ganz = (n, max) => Number.isInteger(n) && n >= 0 && n <= max;
+const text = (x, max) => typeof x === 'string' ? x.trim().slice(0, max) : '';
+export const PREIS_HOECHSTENS = 50000;
+// Kommt aus der Datenbank, also von außen: nur übernehmen, was die erwartete Form hat.
+// Alles unter „heute“ verfällt um Mitternacht von selbst.
+export function pruefeLive(d, tag) {
+  const h = d?.heute?.tag === tag ? d.heute : {};
+  const name = text(h.tagesgericht?.name, 80);
+  return {
+    preise: Object.fromEntries(Object.entries(d?.preise ?? {}).filter(([, c]) => ganz(c, PREIS_HOECHSTENS))),
+    heute: {
+      zu: h.zu === true,
+      hinweis: text(h.hinweis, 200),
+      tagesgericht: name ? { name, cent: ganz(h.tagesgericht.cent, PREIS_HOECHSTENS) ? h.tagesgericht.cent : null } : null,
+      aus: Array.isArray(h.aus) ? h.aus.filter((x) => typeof x === 'string') : [],
+    },
+  };
+}
+// "8,50", "8.5 €" oder "8" in Cent. null, wenn es kein Preis ist.
+export function leseCent(eingabe) {
+  const m = eingabe.trim().match(/^(?:€\s*)?(\d{1,3})(?:[.,](\d{1,2}))?\s*€?$/);
+  return m ? +m[1] * 100 + +(m[2] ?? '').padEnd(2, '0') : null;
 }
 
 const minuten = (hhmm) => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
@@ -116,10 +151,13 @@ export function berlinJetzt(datum = new Date()) {
   return { tag: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].indexOf(t.weekday), minute: +t.hour * 60 + +t.minute };
 }
 
+export const berlinTag = (datum = new Date()) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(datum);
+
 const uhr = (m) => m === 1440 ? '24:00'
   : `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
 
 export function oeffnung(stand, jetzt = berlinJetzt()) {
+  if (stand.live?.zu) return { art: 'zu', text: L('heute geschlossen', 'closed today') };
   if (stand.pause) return { art: 'pause', text: L('macht Pause', 'taking a break') };
   if (!stand.oeffnungszeiten) return { art: 'unbekannt', text: L('Zeiten unbekannt', 'hours unknown') };
   const am = (tag) => zeitraeume(stand.oeffnungszeiten[TAGE[(tag + 7) % 7]]);
@@ -211,4 +249,48 @@ export function lageplan(staende, abstand) {
     if (!bewegt) break;
   }
   return punkte.map((p) => ({ ...p, lat: lat0 - p.y / proLat, lng: lng0 + p.x / proLng }));
+}
+
+/* Büro-Runde */
+
+// teile: [{ name, eintraege }]. Ergebnis je Stand, jeder Posten weiß, wer ihn bestellt hat.
+export function rundenListe(modell, teile) {
+  const alle = {};
+  for (const { eintraege } of teile) for (const [k, n] of Object.entries(eintraege)) alle[k] = (alle[k] ?? 0) + n;
+  const z = zettel(modell, alle);
+  for (const g of z.gruppen) for (const p of g.posten) {
+    p.wer = teile.filter((t) => t.eintraege[p.key] > 0).map((t) => ({ name: t.name, anzahl: t.eintraege[p.key] }));
+  }
+  return z;
+}
+
+/* Was esse ich heute? */
+
+// Schärfe und Größe stehen selten auf der Karte. Beides wird aus Namen, Kategorie und Preis geschätzt, die Seite sagt das dazu.
+const SCHARF = /scharf|spicy|vindaloo|madras|jalapen|nashville|jerk|flaming|hot (smash|honey|wings)|arrabb?iata|chil(l)?i(?! cheese)/;
+const WUERZIG = /curry(?!wurst)|masala|tikka|tandoor|karahi|kimchi|korean|sriracha|chakalaka|pfeffer|pepper|harissa|salsa|chili cheese/;
+export const schaerfe = (g) => SCHARF.test(g.suchtext) ? 2 : WUERZIG.test(g.suchtext) ? 1 : 0;
+const SUESS = /nachtisch|dessert|sweets|suess|sweet corn|crepe|kunafa|milchreis|rice pudding|kuchen|cake|dubai|frez cup|delive|gebaeck|pastr|alfajor|eistee/;
+const KLEIN = /vorspeise|starter|snack|beilage|nugget|1 stueck|salteña|saltena/;
+const GROSS = /menue|menu |meal|teller|platte|platter|doppel|double|xxl|mit reis|with rice|basmati|combo/;
+export function groesse(g) {
+  const cent = Math.min(...g.preise.map((p) => p.cent));
+  if (GROSS.test(g.suchtext) || cent >= 1250) return 2;
+  return KLEIN.test(g.suchtext) || cent < 650 ? 0 : 1;
+}
+
+// antworten: { hunger: 0|1|2, schaerfe: 0|1|2, budget: Cent oder 0 für egal }. Höchstens drei Gerichte, je Stand eines.
+export function vorschlaege(staende, antworten, istOffen = () => true, zufall = Math.random) {
+  const kandidaten = staende.flatMap((s) => s.kategorien.flatMap((k) => k.gerichte)
+    .filter((g) => g.preise.length && !g.nebenbei && !g.aus && !SUESS.test(g.suchtext)
+      && (!antworten.budget || Math.min(...g.preise.map((p) => p.cent)) <= antworten.budget))
+    .map((g) => ({
+      g, s, offen: istOffen(s),
+      // Lieber etwas zu mild als zu scharf.
+      punkte: Math.abs(groesse(g) - antworten.hunger) * 2
+        + (schaerfe(g) > antworten.schaerfe ? 4 : 1.5) * Math.abs(schaerfe(g) - antworten.schaerfe)
+        + (istOffen(s) ? 0 : 3) + zufall(),
+    }))).sort((a, b) => a.punkte - b.punkte);
+  const dran = new Set();
+  return kandidaten.filter(({ s }) => !dran.has(s.id) && dran.add(s.id)).slice(0, 3);
 }

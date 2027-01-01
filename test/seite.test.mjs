@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
+import { access, mkdtemp, mkdir, writeFile, readFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
-import { entschluesseln, saltAus, schluesselAus } from '../site/krypto.js';
-import { baueModell, berlinJetzt, entpacke, lageplan, oeffnung, packe, suche, texte, zeitraeume, zettel, zettelKey } from '../site/modell.js';
+import { entschluesseln, entsiegle, saltAus, schluesselAus, versiegle, zufallsText } from '../site/krypto.js';
+import { baueModell, berlinJetzt, entpacke, lageplan, leseCent, oeffnung, packe, pruefeLive, rundenListe, suche, texte, vorschlaege, zeitraeume, zettel, zettelKey } from '../site/modell.js';
 import { fuelle, html } from '../scripts/recht.mjs';
 import { datum, euro, setzeSprache } from '../site/sprache.js';
 
@@ -141,4 +141,58 @@ test('Rechtstexte werden vollständig gefüllt und sicher ausgegeben', async () 
 test('Keine Klartext-Daten sind eingecheckt, Seite sperrt Suchmaschinen', async () => {
   assert.equal(execFileSync('git', ['ls-files', 'daten'], { encoding: 'utf8' }), '');
   assert.match(await readFile('site/index.html', 'utf8'), /<meta name="robots" content="noindex/);
+});
+
+test('Angaben vom Stand: Preise bleiben, „heute“ gilt nur heute, Unfug fällt weg', () => {
+  const daten = { preise: { 'a/suesses/kaese-toertchen|': 990, 'a/suesses/c-3-tee|klein': -5 },
+    heute: { tag: '2026-07-06', zu: 'ja', hinweis: ' Nur bar ', tagesgericht: { name: 'Suppe', cent: 1e9 }, aus: ['a/suesses/c-3-tee', 7] } };
+  const heute = pruefeLive(daten, '2026-07-06').heute;
+  assert.deepEqual(heute, { zu: false, hinweis: 'Nur bar', tagesgericht: { name: 'Suppe', cent: null }, aus: ['a/suesses/c-3-tee'] });
+  assert.deepEqual(pruefeLive(daten, '2026-07-07').heute, { zu: false, hinweis: '', tagesgericht: null, aus: [] });
+  assert.doesNotThrow(() => pruefeLive(null, '2026-07-07'));
+  const [s] = baueModell(roh(stand('a')), { a: { daten, geaendert: '2026-07-06T10:00:00Z' } }, '2026-07-06').staende;
+  const [torte, , tee] = s.kategorien[0].gerichte;
+  assert.equal(torte.preise[0].cent, 990);
+  assert.equal(tee.preise[0].cent, 110);
+  assert.equal(Boolean(tee.aus), true);
+  assert.equal(Boolean(torte.aus), false);
+});
+
+test('Preiseingaben werden gelesen oder abgelehnt', () => {
+  assert.deepEqual(['8,50', '8.5 €', '8', '€ 12,05', 'abc', '', '-3', '8,505'].map(leseCent), [850, 850, 800, 1205, null, null, null, null]);
+});
+
+test('Büro-Runde: Liste je Stand mit Namen und Summe', () => {
+  const m = baueModell(roh(stand('a'), stand('b')));
+  const key = (s, i) => zettelKey(m.staende[s].kategorien[0].gerichte[i], m.staende[s].kategorien[0].gerichte[i].preise[0]);
+  const z = rundenListe(m, [{ name: 'Jo', eintraege: { [key(0, 0)]: 2 } }, { name: 'Sam', eintraege: { [key(0, 0)]: 1, [key(1, 2)]: 1 } }]);
+  assert.deepEqual(z.gruppen.map((g) => g.posten.map((p) => p.wer)),
+    [[[{ name: 'Jo', anzahl: 2 }, { name: 'Sam', anzahl: 1 }]], [[{ name: 'Sam', anzahl: 1 }]]]);
+});
+
+test('Büro-Runde: Nur der Schlüssel aus dem Link öffnet die Daten', async () => {
+  const schluessel = zufallsText(16);
+  const text = await versiegle(schluessel, { name: 'Zoë' });
+  assert.match(text, /^[A-Za-z0-9_-]+$/);
+  assert.deepEqual(await entsiegle(schluessel, text), { name: 'Zoë' });
+  await assert.rejects(entsiegle(zufallsText(16), text));
+});
+
+test('Vorschläge halten das Budget ein, je Stand höchstens einer', () => {
+  const gericht = (name, preis_eur) => ({ name, preis_eur });
+  const karte = (...gerichte) => ({ speisekarte: { kategorien: [{ kategorie: 'Essen', gerichte }] } });
+  const { staende } = baueModell(roh(stand('a', karte(gericht('Nudeln', 9), gericht('Reis', 8))), stand('b', karte(gericht('Braten', 15))),
+    stand('c', karte(gericht('Vindaloo', 9)))));
+  const namen = (antworten) => vorschlaege(staende, antworten, () => true, () => 0).map((x) => x.g.name);
+  assert.deepEqual(namen({ hunger: 1, schaerfe: 0, budget: 1000 }), ['Nudeln', 'Vindaloo']);
+  assert.equal(namen({ hunger: 1, schaerfe: 2, budget: 0 })[0], 'Vindaloo');
+});
+
+test('Alle Dateien für die Nutzung ohne Netz sind da', async () => {
+  const site = new URL('../site/', import.meta.url);
+  const liste = (await readFile(new URL('sw.js', site), 'utf8')).match(/GRUND = \[([^\]]+)\]/)[1].match(/'[^']+'/g).map((x) => x.slice(1, -1));
+  const symbole = JSON.parse(await readFile(new URL('app.webmanifest', site), 'utf8')).icons.map((i) => i.src);
+  for (const f of [...liste, ...symbole]) await access(new URL(f, site));
+  const module = [...(await readFile(new URL('app.js', site), 'utf8')).matchAll(/from '\.\/([^']+)'/g)].map((m) => m[1]);
+  assert.deepEqual(module.filter((f) => !liste.includes(f)), []);
 });

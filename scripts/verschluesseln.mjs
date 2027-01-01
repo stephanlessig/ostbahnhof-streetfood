@@ -53,6 +53,9 @@ delete daten.markt.id;
 // daten/en.json: { "<deutscher Text>": "<englischer Text>" }
 const enDatei = path.join(quelle, 'en.json');
 if (existsSync(enDatei)) daten.en = JSON.parse(await readFile(enDatei, 'utf8'));
+// daten/server.json: Codes für die Datenbank und die Adresse für Preishinweise. Stehen nur verschlüsselt auf der Website.
+const serverDatei = path.join(quelle, 'server.json');
+if (existsSync(serverDatei)) daten.zugang = JSON.parse(await readFile(serverDatei, 'utf8'));
 const fehlt = texte(daten).filter((t) => !Object.hasOwn(daten.en ?? {}, t));
 if (fehlt.length) console.warn(`Ohne englische Übersetzung (${fehlt.length}):\n  ${fehlt.join('\n  ')}`);
 await writeFile(path.join(ziel, 'staende.bin'),
