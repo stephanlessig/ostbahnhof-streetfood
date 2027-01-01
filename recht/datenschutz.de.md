@@ -109,7 +109,7 @@ Die Einwilligung lässt sich jederzeit für die Zukunft widerrufen: im Stand-Zug
 
 ### Kopie per E-Mail
 
-Auf Wunsch schicken wir einem Stand eine Kopie jeder Bestellung per E-Mail. Dafür speichern wir die Adresse, ob sie bestätigt ist und ob die Kopie eingeschaltet ist. Zur Bestätigung schicken wir einen Code, der eine Stunde gilt. Damit niemand massenhaft Codes verschicken kann, speichern wir auch den Zeitpunkt und die Anzahl der verschickten Codes und der Eingabeversuche. Eine Adresse, die nicht bestätigt wird, löschen wir nach einem Tag.
+Auf Wunsch schicken wir einem Stand eine Kopie jeder Bestellung per E-Mail. Die E-Mail enthält dieselben Angaben zur Bestellung wie die Nachricht per Telegram, auch Vorname oder Kürzel. Dafür speichern wir die Adresse, ob sie bestätigt ist und ob die Kopie eingeschaltet ist. Zur Bestätigung schicken wir einen Code, der eine Stunde gilt. Damit niemand massenhaft Codes verschicken kann, speichern wir auch den Zeitpunkt und die Anzahl der verschickten Codes und der Eingabeversuche. Eine Adresse, die nicht bestätigt wird, löschen wir nach einem Tag.
 
 Den Versand übernimmt Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) als unser Auftragsverarbeiter (Art. 28 DSGVO). Resend verarbeitet Daten vor allem in den USA und ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert, ergänzend gelten die Standardvertragsklauseln der EU-Kommission. Mehr dazu in der [Datenschutzerklärung von Resend](https://resend.com/legal/privacy-policy).
 

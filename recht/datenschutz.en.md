@@ -101,7 +101,7 @@ The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is enabling stalls
 
 Anyone using a stall login or the demo stall can choose to connect it to our Telegram bot. We then store the Telegram chat ID, the stall it belongs to, the language and the time of connection in our database at Supabase (section 3). The link for connecting contains a one-time code, which we store only as a check value (hash). It is valid for 15 minutes. With every message to the bot, Telegram also sends us the name, the username if there is one, and the message text. We do not store these in our database.
 
-We send orders with number, first name or initials, dishes, quantities, prices and pick-up time to the chat. We store the order, the stall's answer, its progress (ready, picked up or no-show), the times and the ID of the message sent. If a stall does not answer or reports a problem, we also receive a message via Telegram. At present there are only test orders with made-up names and details.
+We send orders with number, first name or nickname, dishes, quantities, prices and pick-up time to the chat. We store the order, the stall's answer, its progress (ready, picked up or no-show), the times and the ID of the message sent. If a stall does not answer or reports a problem, we also receive a message via Telegram. At present there are only test orders with made-up names and details.
 
 Telegram processes account data and messages under its own responsibility. Telegram states that it stores data of users from the European Economic Area in the Netherlands and may share it with companies of its group in the British Virgin Islands and Dubai. Messages with bots are not end-to-end encrypted. See the [Telegram privacy policy](https://telegram.org/privacy/eu) for details.
 
@@ -111,7 +111,7 @@ Consent can be withdrawn at any time for the future: with “Disconnect all” i
 
 ### Copy by email
 
-On request, we send a stall a copy of every order by email. For this we store the address, whether it has been confirmed and whether the copy is switched on. To confirm the address, we send a code that is valid for one hour. To prevent codes being sent in bulk, we also store the time and number of codes sent and of attempts to enter them. We delete an address that is not confirmed after one day.
+On request, we send a stall a copy of every order by email. The email contains the same order details as the Telegram message, including the first name or nickname. For this we store the address, whether it has been confirmed and whether the copy is switched on. To confirm the address, we send a code that is valid for one hour. To prevent codes being sent in bulk, we also store the time and number of codes sent and of attempts to enter them. We delete an address that is not confirmed after one day.
 
 Emails are sent by Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) as our processor (Art. 28 GDPR). Resend processes data mainly in the USA and states that it is certified under the EU-U.S. Data Privacy Framework. The European Commission's standard contractual clauses also apply. See the [Resend privacy policy](https://resend.com/legal/privacy-policy) for details.
 
