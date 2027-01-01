@@ -8,11 +8,23 @@ const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/'
 
 export function baueBestellung(k) {
   const { app, esc, datenschutz } = k;
-  let code, d, abo, link, takt;
+  let code, d, abo, link, takt, stand = null, gestartet = 0, offen = 0;
 
   const ort = () => app.querySelector('#bestellung');
   const melde = (t) => { const m = ort()?.querySelector('.meldung'); if (m) m.textContent = t; };
   const aboHolen = async () => pushMoeglich ? await (await navigator.serviceWorker.getRegistration(ORT))?.pushManager.getSubscription() : null;
+
+  // Zeigt, von wann die Angaben sind. So fällt auf, wenn die Verbindung fehlt.
+  function zeigeStand(geklappt) {
+    if (geklappt) stand = new Date().toLocaleTimeString(L('de-DE', 'en-GB'));
+    const z = ort()?.querySelector('.stand-zeit');
+    if (z) z.textContent = geklappt ? L(`Aktualisiert um ${stand} Uhr`, `Updated at ${stand}`) : L(`Keine Verbindung. Stand von ${stand} Uhr, wir versuchen es weiter.`, `No connection. Last updated at ${stand}, we keep trying.`);
+  }
+
+  // Handys halten Seiten im Hintergrund an. Wer aus Telegram zurückkommt, soll sofort den neuen Status sehen.
+  const sofort = () => { if (ort() && d && !document.hidden) auffrischen(false); };
+  document.addEventListener('visibilitychange', sofort);
+  for (const ereignis of ['pageshow', 'focus', 'online']) addEventListener(ereignis, sofort);
 
   // Entfernt Zustelladresse und Hintergrundprogramm von diesem Gerät.
   async function abmelden() {
@@ -27,19 +39,28 @@ export function baueBestellung(k) {
     app.innerHTML = `${k.kopf(L('Deine Bestellung', 'Your order'), '')}${k.nav(null)}<main class="breite schmal" id="bestellung"><p>${L('Lädt …', 'Loading …')}</p></main>${k.fuss()}`;
     abo = await aboHolen().catch(() => null);
     await auffrischen(true);
+    clearInterval(takt);
     takt = setInterval(() => {
-      if (!ort()) clearInterval(takt); else if (!document.hidden) auffrischen(false);
-    }, 10_000);
+      if (!ort()) clearInterval(takt); else if (!document.hidden && !offen) auffrischen(false);
+    }, 5000);
   }
 
+  // Nur die zuletzt gestartete Abfrage zählt: Eine ältere kann im Hintergrund eingefroren gewesen sein.
   async function auffrischen(erstes) {
-    const gefragt = code;
+    const n = ++gestartet;
+    offen = n;
+    try { await hole(erstes, n); } finally { if (offen === n) offen = 0; }
+  }
+
+  async function hole(erstes, n) {
     let neu;
     try { neu = await rufe('bestellung', { p_code: code, p_ziel: abo?.endpoint ?? null }); } catch {
+      if (n !== gestartet) return;
       if (erstes && ort()) ort().innerHTML = `<p>${L('Gerade nicht erreichbar. Bitte lade die Seite neu.', 'Not available right now. Please reload the page.')}</p>`;
+      else zeigeStand(false);
       return;
     }
-    if (!ort() || gefragt !== code) return;
+    if (!ort() || n !== gestartet) return;
     if (!neu) {
       clearInterval(takt);
       if (abo) rufe('kaeufer_push_an', { p_ziel: abo.endpoint }).then((an) => an === false && abmelden()).catch(() => {});
@@ -50,6 +71,7 @@ export function baueBestellung(k) {
     const anders = JSON.stringify(neu) !== JSON.stringify(d);
     d = neu;
     if (anders) male();
+    zeigeStand(true);
   }
 
   const stufe = (t) => t.stufe === 'abgeholt' ? L('Abgeholt', 'Picked up') : t.stufe === 'nicht_da' ? L('Nicht abgeholt', 'Not picked up')
@@ -129,6 +151,7 @@ export function baueBestellung(k) {
       <p>${L('Nenne diese Nummer am Stand. Diese Seite aktualisiert sich von selbst, du findest sie jederzeit über denselben Link.', 'Give this number at the stall. This page updates itself, and you can return to it with the same link at any time.')}</p>
       <p class="taten"><button type="button" class="knopf hell" data-tun="bestellung-kalender">${L('In den Kalender', 'Add to calendar')}</button><button type="button" class="knopf hell" data-tun="bestellung-teilen">${L('Link teilen', 'Share link')}</button></p>
       <p class="klein">${L('Wer den Link hat, sieht deine Bestellung.', 'Anyone who has the link can see your order.')}</p>
+      <p class="klein stand-zeit"></p>
       <ul class="auftraege">${d.teile.map(teil).join('')}</ul>
       ${d.teile.length > 1 && cent !== null ? `<p class="gesamt"><b>${L('Zusammen', 'Total')}: ${euro(cent)}</b><br>${L('Du zahlst an jedem Stand einzeln.', 'You pay at each stall separately.')}</p>` : ''}
       <p class="klein">${L('Du möchtest etwas ändern oder kannst nicht kommen? Sag bitte direkt am Stand Bescheid.', 'Want to change something or cannot make it? Please tell the stall directly.')}</p>
@@ -144,7 +167,7 @@ export function baueBestellung(k) {
   }
 
   async function tue(was) {
-    try { const t = await was(); await auffrischen(false); if (ort()) { male(); melde(t ?? ''); } } catch { melde(L('Das hat nicht geklappt. Bitte noch einmal versuchen.', 'That did not work. Please try again.')); }
+    try { const t = await was(); await auffrischen(false); if (ort()) { const z = ort().querySelector('.stand-zeit')?.textContent; male(); if (z) ort().querySelector('.stand-zeit').textContent = z; melde(t ?? ''); } } catch { melde(L('Das hat nicht geklappt. Bitte noch einmal versuchen.', 'That did not work. Please try again.')); }
   }
   async function einschalten() {
     if (await Notification.requestPermission() !== 'granted') return L('Dein Browser erlaubt keine Mitteilungen. Du kannst das in seinen Einstellungen ändern.', 'Your browser does not allow notifications. You can change this in its settings.');
