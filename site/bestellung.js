@@ -130,7 +130,7 @@ export function baueBestellung(k) {
       <p class="taten"><button type="button" class="knopf hell" data-tun="bestellung-kalender">${L('In den Kalender', 'Add to calendar')}</button><button type="button" class="knopf hell" data-tun="bestellung-teilen">${L('Link teilen', 'Share link')}</button></p>
       <p class="klein">${L('Wer den Link hat, sieht deine Bestellung.', 'Anyone who has the link can see your order.')}</p>
       <ul class="auftraege">${d.teile.map(teil).join('')}</ul>
-      ${d.teile.length > 1 && cent !== null ? `<p><b>${L('Zusammen', 'Total')}: ${euro(cent)}</b><br>${L('Du zahlst an jedem Stand einzeln.', 'You pay at each stall separately.')}</p>` : ''}
+      ${d.teile.length > 1 && cent !== null ? `<p class="gesamt"><b>${L('Zusammen', 'Total')}: ${euro(cent)}</b><br>${L('Du zahlst an jedem Stand einzeln.', 'You pay at each stall separately.')}</p>` : ''}
       <p class="klein">${L('Du möchtest etwas ändern oder kannst nicht kommen? Sag bitte direkt am Stand Bescheid.', 'Want to change something or cannot make it? Please tell the stall directly.')}</p>
       <h2>${L('Bescheid bekommen', 'Get notified')}</h2><p>${L('Wir melden uns, wenn ein Stand annimmt, dein Essen fertig ist oder es ein Problem gibt.', 'We will let you know when a stall accepts, your food is ready or there is a problem.')}</p>
       <p class="meldung" role="status"></p>${telegram()}${browser()}${mail()}`;
