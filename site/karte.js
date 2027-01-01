@@ -2,7 +2,7 @@
 // Die Karte wird einmal erzeugt und wiederverwendet, weil Google jede neue Karte zählt.
 import { config } from './config.js';
 import { lageplan } from './modell.js';
-import { L as uebersetzt, sprache } from './sprache.js';
+import { L as uebersetzt, sprache, WURZEL } from './sprache.js';
 
 const MITTE = [52.51172, 13.43472];
 const PIN = 46; // Pixel, die ein Marker mindestens Platz bekommt
@@ -21,8 +21,8 @@ const skript = (src) => new Promise((ja, nein) => {
 
 async function osm(el) {
   if (!window.L) {
-    document.head.insertAdjacentHTML('beforeend', '<link rel="stylesheet" href="vendor/leaflet.css">');
-    await skript('vendor/leaflet.js');
+    document.head.insertAdjacentHTML('beforeend', `<link rel="stylesheet" href="${WURZEL}vendor/leaflet.css">`);
+    await skript(`${WURZEL}vendor/leaflet.js`);
   }
   const L = window.L;
   const m = L.map(el, { zoomControl: false }).setView(MITTE, 18);

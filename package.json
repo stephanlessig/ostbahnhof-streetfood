@@ -6,6 +6,7 @@
   "scripts": {
     "verschluesseln": "node scripts/verschluesseln.mjs",
     "entschluesseln": "node scripts/entschluesseln.mjs",
+    "englisch": "node scripts/englisch.mjs",
     "start": "python3 -m http.server 8080 --directory site",
     "test": "node --test"
   }

@@ -3,6 +3,15 @@ export let sprache = 'de';
 export const setzeSprache = (s) => { sprache = s === 'en' ? 'en' : 'de'; };
 export const L = (de, en) => sprache === 'en' ? en : de;
 
+// Deutsch liegt unter /, Englisch unter /en/. Dateien werden deshalb immer von der Wurzel aus geladen, nicht relativ zur Seite.
+export const WURZEL = new URL('./', import.meta.url).href;
+export const startSprache = (url, wurzel, gewaehlt, browser) =>
+  url.startsWith(`${wurzel}en/`) ? 'en' : gewaehlt ?? (/^de/i.test(browser) ? 'de' : 'en');
+export const sprachAdresse = (url, wurzel, s) => {
+  const { search, hash } = new URL(url);
+  return wurzel + (s === 'en' ? 'en/' : '') + search + hash;
+};
+
 const MONATE = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 // Wandelt ISO-Daten in beliebigem Text um: 2026-12-31 wird 31.12.2026 oder 31 Dec 2026.
 export const datum = (t) => String(t ?? '')

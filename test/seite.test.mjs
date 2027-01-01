@@ -8,7 +8,8 @@ import path from 'node:path';
 import { entschluesseln, entsiegle, saltAus, schluesselAus, versiegle, zufallsText } from '../site/krypto.js';
 import { abholzeiten, baueModell, berlinJetzt, entpacke, lageplan, leseCent, oeffnung, packe, pruefeLive, rundenListe, suche, texte, vorschlaege, zeitraeume, zettel, zettelKey } from '../site/modell.js';
 import { fuelle, html } from '../scripts/recht.mjs';
-import { datum, euro, setzeSprache } from '../site/sprache.js';
+import { datum, euro, setzeSprache, sprachAdresse, startSprache } from '../site/sprache.js';
+import { englischeSeite, englischesManifest } from '../scripts/englisch.mjs';
 import { demo, demo2 } from '../site/demo.js';
 
 const stand = (id, extra = {}) => ({
@@ -237,4 +238,25 @@ test('Stand-Zugang gibt den Link zur Statusseite nie für Bestellungen aus dem F
   const sql = await readFile('supabase/bestellformular.sql', 'utf8');
   assert.match(sql, /x\.test and not x\.formular\) end/);
   assert.match(sql, /set formular = true, name = /);
+});
+
+test('Sprache und Adresse: /en/ ist immer Englisch, alte Links behalten Ansicht und Wahl', () => {
+  const w = 'https://example.org/';
+  assert.deepEqual([
+    startSprache(`${w}en/#/karte`, w, 'de', 'de-DE'), startSprache(`${w}#/karte`, w, 'de', 'en-US'), startSprache(`${w}#/karte`, w, 'en', 'de-DE'),
+    startSprache(w, w, null, 'de-AT'), startSprache(w, w, null, 'fr-FR'),
+  ], ['en', 'de', 'en', 'de', 'en']);
+  assert.equal(sprachAdresse(`${w}?x=1#/stand/a`, w, 'en'), `${w}en/?x=1#/stand/a`);
+  assert.equal(sprachAdresse(`${w}en/#/stand/a`, w, 'de'), `${w}#/stand/a`);
+  assert.equal(sprachAdresse(`${w}en/index.html`, w, 'en'), `${w}en/`);
+});
+
+test('Englische Startseite und App-Angaben sind aktuell (sonst: npm run englisch)', async () => {
+  const lies = (f) => readFile(new URL(`../site/${f}`, import.meta.url), 'utf8');
+  const en = await lies('en/index.html');
+  assert.equal(en, englischeSeite(await lies('index.html')));
+  assert.equal(await lies('app.en.webmanifest'), englischesManifest(await lies('app.webmanifest')));
+  assert.match(en, /noindex/);
+  assert.match(en, /id="recht" hidden/);
+  for (const [, f] of en.matchAll(/(?:src|href)="([^"]+)"/g)) if (!/impressum|datenschutz/.test(f)) await access(new URL(`../site/en/${f}`, import.meta.url));
 });
