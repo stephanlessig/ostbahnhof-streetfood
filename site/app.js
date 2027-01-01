@@ -4,6 +4,7 @@ import { demo, demoEnglisch, DEMO_ID } from './demo.js';
 import { baueRunden } from './runden.js';
 import { rufe } from './server.js';
 import { baueZugang } from './zugang.js';
+import { baueBestellung } from './bestellung.js';
 import { datum, euro, flaggen, L, setzeSprache, sprache } from './sprache.js';
 import { farbe, szene, zeichnung } from './bilder.js';
 import { googleMoeglich, markiere, vergissKarte, zeigeKarte } from './karte.js';
@@ -91,7 +92,7 @@ async function holeLive() {
   merkeLive();
   baue();
   // Nur Seiten neu zeichnen, auf denen dabei nichts Eingegebenes und keine Karte verloren geht.
-  if (!/^#\/(karte|zugang|runde|heute)/.test(location.hash) && !document.activeElement?.matches('input')) { const y = scrollY; zeige(); scrollTo(0, y); }
+  if (!/^#\/(karte|zugang|runde|heute|bestellung)/.test(location.hash) && !document.activeElement?.matches('input')) { const y = scrollY; zeige(); scrollTo(0, y); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) holeLive(); });
 
@@ -422,7 +423,7 @@ async function baueKarte() {
   const ort = app.querySelector('#karte');
   if (!dienst) {
     ort.innerHTML = `${plan()}<div class="frage"><div><h2>${L('Karte laden?', 'Load the map?')}</h2>
-      <p>${L('Der gewählte Kartendienst erhält deine IP-Adresse, Angaben zu deinem Browser und den angezeigten Ausschnitt.', 'The map service you choose will receive your IP address, information about your browser and the area shown.')}</p>
+      <p>${L('Der gewählte Kartendienst erhält deine IP-Adresse, Angaben zu deinem Browser und den angezeigten Ausschnitt.', 'The map service you choose will receive your IP address, information about your browser and the area shown.')} ${L('Bei OpenStreetMap können auch Server außerhalb Europas antworten.', 'With OpenStreetMap, servers outside Europe may also respond.')}</p>
       ${googleMoeglich ? `<p>${L('Google kann dabei Cookies setzen und Daten in die USA übertragen. Vorher fragt dein Browser bei unserem Zähler (Supabase) an, ob das Gratis-Kontingent reicht. Wenn nicht, erscheint OpenStreetMap.', 'Google may set cookies and transfer data to the USA. Before that, your browser asks our counter (Supabase) whether the free quota is sufficient. If not, OpenStreetMap appears instead.')} Google: ${link('https://maps.google.com/help/terms_maps/', L('Nutzungsbedingungen', 'terms'))}, ${link('https://policies.google.com/privacy', L('Datenschutz', 'privacy'))}.</p>` : ''}
       <p>${L('Deine Wahl gilt auch für spätere Besuche. Unter der Karte kannst du sie jederzeit widerrufen.', 'Your choice also applies to later visits. You can withdraw it at any time below the map.')}${datenschutz()}</p>
       <p class="taten">${googleMoeglich ? '<button type="button" class="knopf" data-tun="dienst" data-dienst="google">Google Maps</button>' : ''}<button type="button" class="knopf ${googleMoeglich ? 'hell' : ''}" data-tun="dienst" data-dienst="osm">${googleMoeglich ? 'OpenStreetMap' : L('OpenStreetMap laden', 'Load OpenStreetMap')}</button></p></div></div>`;
@@ -628,11 +629,12 @@ function sicher(el) {
   return false;
 }
 const bausteine = {
-  app, esc, speicher, icon, kopf, nav, fuss, hinweis, teile, adresse, sicher, anrufen, punkt, statusText, original, zettelAnsicht, standVon, setzeLive,
+  app, esc, speicher, icon, kopf, nav, fuss, hinweis, datenschutz, teile, adresse, sicher, anrufen, punkt, statusText, original, zettelAnsicht, standVon, setzeLive,
   modell: () => modell, eintraege: () => eintraege, zugang: () => roh.zugang ?? {},
 };
 const runden = baueRunden(bausteine);
 const zugang = baueZugang(bausteine);
+const bestellung = baueBestellung(bausteine);
 
 /* App auf dem Startbildschirm */
 
@@ -697,7 +699,7 @@ async function installiere() {
 }
 
 const AKTIONEN = {
-  ...runden.aktionen, ...zugang.aktionen,
+  ...runden.aktionen, ...zugang.aktionen, ...bestellung.aktionen,
   app: installiere,
   'heute-nochmal': () => heuteErgebnis(),
   async sperren() {
@@ -764,6 +766,7 @@ function zeige() {
   else if (seite === 'runde') { runden.seite(arg); titel = L('Büro-Runde', 'Office round'); }
   else if (seite === 'app') { appSeite(); titel = L('App fürs Handy', 'Phone app'); }
   else if (seite === 'zugang') { zugang.seite(arg); titel = L('Stand-Zugang', 'Stall login'); }
+  else if (seite === 'bestellung') { bestellung.seite(arg); titel = L('Deine Bestellung', 'Your order'); }
   else if (seite === 'bilder') { bilderSeite(); titel = L('Bildnachweise', 'Photo credits'); }
   else if (seite === 'karte') { if (arg) kartenStand = modell.staende.find((s) => s.id === arg)?.id ?? null; kartenSeite(); titel = L('Karte', 'Map'); }
   else uebersicht();

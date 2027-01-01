@@ -57,7 +57,7 @@ The website stores the following in your browser's local storage. Favourites, la
 
 If you switch on offline use on the page about the phone app, your browser also stores the page itself, the menus and photos you have viewed (service worker and cache storage). Switching it off or locking the page deletes this storage.
 
-Your browser deletes expired office rounds the next time you open the website. All other entries remain until you remove them on the website or delete the website data in your browser. Storage is strictly necessary to provide the function you asked for (§ 25(2) no. 2 TDDDG, the German Telecommunications Digital Services Data Protection Act).
+Your browser deletes expired office rounds the next time you open the website. All other entries remain until you remove them on the website or delete the website data in your browser. Storage is strictly necessary to provide the function you asked for (§ 25(2) no. 2 TDDDG, the German Telecommunications Digital Services Data Protection Act). For order status notifications, see section 7.
 
 ## 5. Maps
 
@@ -91,11 +91,40 @@ The round is deleted three days after it starts, at most one hour later. The per
 
 The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to provide the shared order list you asked for.
 
-## 7. Access for stalls
+## 7. Stall access and orders
 
 Stalls can sign in with an access code to change prices, the dish of the day, sold-out dishes, “closed today” and a short notice. We store the access code only as a check value (hash), together with the information entered and the time of the change. The information is publicly visible on the website.
 
 The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is enabling stalls to keep their own information up to date. We delete the access and the information when the stall is no longer listed on the website or the operator asks us to.
+
+### Orders via Telegram
+
+Anyone using a stall login or the demo stall can choose to connect it to our Telegram bot. We then store the Telegram chat ID, the stall it belongs to, the language and the time of connection in our database at Supabase (section 3). The link for connecting contains a one-time code, which we store only as a check value (hash). It is valid for 15 minutes. With every message to the bot, Telegram also sends us the name, the username if there is one, and the message text. We do not store these in our database.
+
+We send orders with number, first name or nickname, dishes, quantities, prices and pick-up time to the chat. We store the order, the stall's answer, its progress (ready, picked up or no-show), the times and the ID of the message sent. If a stall does not answer or reports a problem, we also receive a message via Telegram. At present there are only test orders with made-up names and details.
+
+Telegram Messenger Inc. processes account data and messages under its own responsibility. Its representative in the EU is the European Data Protection Office (EDPO), Avenue Huart Hamoir 71, 1030 Brussels, Belgium. Telegram states that it stores data of users who signed up from the European Economic Area in the Netherlands and may share it with companies of its group in the British Virgin Islands and Dubai. Telegram states that it uses standard contractual clauses for this. Messages with bots are not end-to-end encrypted. See the [Telegram privacy policy](https://telegram.org/privacy) for details.
+
+The legal basis is the consent of the person connecting the bot (Art. 6(1)(a) GDPR). Where data is transferred to countries without an adequacy decision, the consent also covers this transfer (Art. 49(1)(a) GDPR). These countries may have no independent data protection authority, public authorities may access data more easily, and rights may be harder to enforce.
+
+Consent can be withdrawn at any time for the future: with “Disconnect all” in the stall login or by sending /stop in the chat. We then delete the chat ID. For the demo stall, we delete it after 24 hours at the latest. We delete orders after two days. Messages already sent stay in the chat until they are deleted there.
+
+### Copy by email
+
+On request, we send a stall a copy of every order by email. The email contains the same order details as the Telegram message, including the first name or nickname. For this we store the address, whether it has been confirmed and whether the copy is switched on. To confirm the address, we send a code that is valid for one hour. To prevent codes being sent in bulk, we also store the time and number of codes sent and of attempts to enter them. We delete an address that is not confirmed after one day.
+
+Emails are sent by Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) as our processor (Art. 28 GDPR). Resend processes data mainly in the USA and states that it is certified under the EU-U.S. Data Privacy Framework. The European Commission's standard contractual clauses also apply. See the [Resend privacy policy](https://resend.com/legal/privacy-policy) for details.
+
+The legal basis is consent (Art. 6(1)(a) GDPR). It can be withdrawn at any time for the future. “Delete address” in the stall login removes the address from our database immediately.
+
+### Order status for customers
+
+Every order has a status page with the order number, first name or nickname, stalls, dishes, prices, pick-up time and progress. We store this information in our database at Supabase (section 3) and delete it after two days. **Anyone who has the link to the status page can see this information.** At present there are only test orders with made-up details. The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is to show the status you asked for.
+
+On request, we let you know when a stall accepts the order, the food is ready or there is a problem. The legal basis is your consent (Art. 6(1)(a) GDPR). You can withdraw it on the status page at any time for the future, and we delete the details after two days at the latest.
+
+- **Telegram:** We store your chat ID and the language and send you the order number, stall, pick-up time, status and the link to the status page. What is said about Telegram above, including transfers to other countries, also applies here. You can also withdraw by sending /stop in the chat.
+- **Browser notification:** For this, your browser sets up a small background program (service worker) and a delivery address with its maker's service, for example Google, Apple, Mozilla or Microsoft. This only happens with your consent (§ 25(1) TDDDG). We store the delivery address, the related keys and the language. The notification with order number, stall and status is encrypted, so the service cannot read its content. It does learn when we send something to your device. The maker processes this data under its own responsibility, including in the USA. If it is not certified under the EU-U.S. Data Privacy Framework, your consent also covers this transfer (Art. 49(1)(a) GDPR). Public authorities there may access data more easily, and rights may be harder to enforce. ‘Switch off’ on the status page ends notifications for all orders on this device and removes the delivery address and the background program.
 
 ## 8. Links to other providers
 

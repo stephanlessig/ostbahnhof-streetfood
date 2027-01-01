@@ -55,7 +55,7 @@ Die Website speichert folgende Angaben im lokalen Speicher deines Browsers (Loca
 
 Schaltest du auf der Seite „App fürs Handy“ die Nutzung ohne Netz ein, speichert dein Browser außerdem die Seite selbst, die Speisekarten und angesehene Fotos (Service Worker und Cache Storage). Ausschalten oder „Seite sperren“ löscht diesen Speicher.
 
-Abgelaufene Büro-Runden löscht dein Browser, sobald du die Website wieder öffnest. Alle anderen Einträge bleiben, bis du sie auf der Website entfernst oder die Websitedaten im Browser löschst. Die Speicherung ist unbedingt erforderlich, um die von dir gewünschte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG).
+Abgelaufene Büro-Runden löscht dein Browser, sobald du die Website wieder öffnest. Alle anderen Einträge bleiben, bis du sie auf der Website entfernst oder die Websitedaten im Browser löschst. Die Speicherung ist unbedingt erforderlich, um die von dir gewünschte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG). Für Mitteilungen zum Bestellstatus gilt Abschnitt 7.
 
 ## 5. Karten
 
@@ -89,11 +89,40 @@ Die Runde wird drei Tage nach dem Start gelöscht, spätestens eine Stunde danac
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, die von euch gewünschte gemeinsame Bestellliste bereitzustellen.
 
-## 7. Zugang für Stände
+## 7. Stand-Zugang und Bestellungen
 
 Stände können sich mit einem Zugangscode anmelden und Preise, Tagesgericht, ausverkaufte Gerichte, „heute geschlossen“ und einen Hinweis ändern. Wir speichern den Zugangscode nur als Prüfwert (Hash) sowie die Angaben mit dem Zeitpunkt der Änderung. Die Angaben sind öffentlich auf der Website sichtbar.
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, dass Stände ihre Angaben selbst aktuell halten können. Wir löschen Zugang und Angaben, wenn der Stand nicht mehr auf der Website geführt wird oder der Betreiber es wünscht.
+
+### Bestellungen per Telegram
+
+Wer einen Stand-Zugang oder den Demo-Stand nutzt, kann ihn freiwillig mit unserem Telegram-Bot verbinden. Dann speichern wir in unserer Datenbank bei Supabase (Abschnitt 3) die Chat-Kennung von Telegram, den zugehörigen Stand, die Sprache und den Zeitpunkt der Verbindung. Der Link zum Verbinden enthält einen Einmal-Code, den wir nur als Prüfwert (Hash) speichern. Er gilt 15 Minuten. Telegram übermittelt uns mit jeder Nachricht an den Bot auch Namen, gegebenenfalls den Nutzernamen und den Nachrichtentext. Diese Angaben speichern wir nicht in unserer Datenbank.
+
+Wir schicken Bestellungen mit Nummer, Vorname oder Kürzel, Gerichten, Mengen, Preisen und Abholzeit in den Chat. Wir speichern die Bestellung, die Antwort des Standes, den Bearbeitungsstand (fertig, abgeholt oder nicht erschienen), die Zeitpunkte und die Kennung der verschickten Nachricht. Antwortet ein Stand nicht oder meldet er ein Problem, bekommen auch wir eine Nachricht per Telegram. Derzeit gibt es nur Testbestellungen mit erfundenen Namen und Angaben.
+
+Telegram Messenger Inc. verarbeitet Kontodaten und Nachrichten in eigener Verantwortung. Vertreter in der EU ist das European Data Protection Office (EDPO), Avenue Huart Hamoir 71, 1030 Brüssel, Belgien. Nach eigenen Angaben speichert Telegram Daten von Nutzern, die sich aus dem Europäischen Wirtschaftsraum registriert haben, in den Niederlanden und kann sie an Unternehmen der eigenen Gruppe auf den Britischen Jungferninseln und in Dubai weitergeben. Dafür nutzt Telegram nach eigenen Angaben Standardvertragsklauseln. Nachrichten mit Bots sind nicht Ende-zu-Ende-verschlüsselt. Mehr dazu in der [Datenschutzerklärung von Telegram](https://telegram.org/privacy).
+
+Rechtsgrundlage ist die Einwilligung der Person, die den Bot verbindet (Art. 6 Abs. 1 lit. a DSGVO). Soweit dabei Daten in Länder ohne Angemessenheitsbeschluss übermittelt werden, umfasst die Einwilligung auch diese Übermittlung (Art. 49 Abs. 1 lit. a DSGVO). Dort gibt es möglicherweise keine unabhängige Datenschutzaufsicht, Behörden können leichter auf Daten zugreifen und Rechte lassen sich schwerer durchsetzen.
+
+Die Einwilligung lässt sich jederzeit für die Zukunft widerrufen: im Stand-Zugang mit „Alle trennen“ oder mit /stop im Chat. Dann löschen wir die Chat-Kennung. Beim Demo-Stand löschen wir sie spätestens nach 24 Stunden. Bestellungen löschen wir nach zwei Tagen. Bereits verschickte Nachrichten bleiben im Chat, bis sie dort gelöscht werden.
+
+### Kopie per E-Mail
+
+Auf Wunsch schicken wir einem Stand eine Kopie jeder Bestellung per E-Mail. Die E-Mail enthält dieselben Angaben zur Bestellung wie die Nachricht per Telegram, auch Vorname oder Kürzel. Dafür speichern wir die Adresse, ob sie bestätigt ist und ob die Kopie eingeschaltet ist. Zur Bestätigung schicken wir einen Code, der eine Stunde gilt. Damit niemand massenhaft Codes verschicken kann, speichern wir auch den Zeitpunkt und die Anzahl der verschickten Codes und der Eingabeversuche. Eine Adresse, die nicht bestätigt wird, löschen wir nach einem Tag.
+
+Den Versand übernimmt Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) als unser Auftragsverarbeiter (Art. 28 DSGVO). Resend verarbeitet Daten vor allem in den USA und ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert, ergänzend gelten die Standardvertragsklauseln der EU-Kommission. Mehr dazu in der [Datenschutzerklärung von Resend](https://resend.com/legal/privacy-policy).
+
+Rechtsgrundlage ist die Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie lässt sich jederzeit für die Zukunft widerrufen. „Adresse löschen“ im Stand-Zugang entfernt die Adresse sofort aus unserer Datenbank.
+
+### Bestellstatus für Käufer
+
+Zu jeder Bestellung gibt es eine Statusseite mit Bestellnummer, Vorname oder Kürzel, Ständen, Gerichten, Preisen, Abholzeit und Bearbeitungsstand. Diese Angaben speichern wir in unserer Datenbank bei Supabase (Abschnitt 3) und löschen sie nach zwei Tagen. **Wer den Link zur Statusseite hat, sieht diese Angaben.** Derzeit gibt es nur Testbestellungen mit erfundenen Angaben. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, den gewünschten Status anzuzeigen.
+
+Auf Wunsch melden wir uns, wenn ein Stand die Bestellung annimmt, das Essen fertig ist oder es ein Problem gibt. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Du kannst sie jederzeit auf der Statusseite für die Zukunft widerrufen, spätestens nach zwei Tagen löschen wir die Angaben.
+
+- **Telegram:** Wir speichern deine Chat-Kennung und die Sprache und schicken dir Bestellnummer, Stand, Abholzeit, Status und den Link zur Statusseite. Was oben zu Telegram steht, auch zur Übermittlung in andere Länder, gilt auch hier. Widerrufen kannst du auch mit /stop im Chat.
+- **Mitteilung im Browser:** Dein Browser richtet dafür ein kleines Hintergrundprogramm (Service Worker) und eine Zustelladresse beim Dienst seines Herstellers ein, zum Beispiel Google, Apple, Mozilla oder Microsoft. Das geschieht nur mit deiner Einwilligung (§ 25 Abs. 1 TDDDG). Wir speichern die Zustelladresse, die zugehörigen Schlüssel und die Sprache. Die Mitteilung mit Bestellnummer, Stand und Status ist verschlüsselt, der Dienst kann ihren Inhalt nicht lesen. Er erfährt aber, wann wir etwas an dein Gerät schicken. Der Hersteller verarbeitet diese Daten in eigener Verantwortung, auch in den USA. Ist er nicht nach dem EU-US Data Privacy Framework zertifiziert, umfasst deine Einwilligung auch diese Übermittlung (Art. 49 Abs. 1 lit. a DSGVO). Behörden können dort leichter auf Daten zugreifen und Rechte lassen sich schwerer durchsetzen. „Ausschalten“ auf der Statusseite beendet die Mitteilungen für alle Bestellungen auf diesem Gerät und entfernt Zustelladresse und Hintergrundprogramm.
 
 ## 8. Links zu anderen Anbietern
 

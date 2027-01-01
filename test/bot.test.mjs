@@ -1,0 +1,94 @@
+// Telegram-Bot ohne Netz und Datenbank.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createDecipheriv, hkdfSync } from 'node:crypto';
+import { baueBot, bestelltext, knoepfe, uebersicht, webhookGeheimnis } from '../supabase/functions/streetfood-bot/bot.js';
+import { ausB64, b64, neuesPaar, sendePush } from '../supabase/functions/streetfood-bot/push.js';
+
+const id = 'a'.repeat(32);
+const auftrag = { id, stand: 'a', abholung: '12:15', test: false, status: 'offen', positionen: [
+  { nummer: 27, name: 'Lena', gerichte: [{ name: 'Tee', anzahl: 2, cent: 250 }, { name: 'Brot', anzahl: 1, cent: 300 }] }, { nummer: 28, name: 'Jo', gerichte: [{ name: 'Tee', anzahl: 1, cent: 250 }] }] };
+
+function aufbau({ rpc = {}, telegram = {} } = {}) {
+  const log = [];
+  const bot = baueBot({
+    token: 't', mailKey: 'm', mailVon: 'x@example.org', url: 'https://example.org/bot',
+    rpc: async (n, d) => { log.push([n, d]); return rpc[n] ?? null; },
+    hole: async (url, { body }) => { const n = url.split('/').pop(); log.push([n, JSON.parse(body)]); return Response.json(telegram[n] ?? { ok: true, result: { message_id: 5, username: 'testbot' } }); },
+  });
+  const post = async (daten, geheim) => bot.anfrage(new Request('https://example.org', { method: 'POST', body: JSON.stringify(daten), headers: geheim ? { 'X-Telegram-Bot-Api-Secret-Token': geheim } : {} }));
+  return { log, post, webhook: async (u) => post(u, await webhookGeheimnis('t')) };
+}
+
+test('Bestelltext: Gesamtmengen zuerst, dann Nummern, nie zu lang für Telegram', () => {
+  assert.equal(bestelltext(auftrag, 'de'), 'Abholung um 12:15 Uhr: 2 Bestellungen, 10,50 €\n\nInsgesamt:\n3 × Tee\n1 × Brot\n\nNr. 27, Lena\n2 × Tee, 5,00 €\n1 × Brot, 3,00 €\nZusammen: 8,00 €\n\nNr. 28, Jo\n1 × Tee, 2,50 €\nZusammen: 2,50 €');
+  // Fehlt ein Preis, steht keine Summe da.
+  assert.doesNotMatch(bestelltext({ ...auftrag, positionen: [{ nummer: 1, gerichte: [{ name: 'Tee', anzahl: 1 }] }] }, 'de'), /€|Zusammen/);
+  assert.match(bestelltext({ ...auftrag, status: 'angenommen', beantwortet: '2026-07-05T10:00:00Z' }, 'en'), /Accepted at 12:00$/);
+  const viel = { ...auftrag, positionen: Array.from({ length: 900 }, (_, i) => ({ nummer: i, gerichte: [{ name: `Gericht ${i % 300}`, anzahl: 1 }] })) };
+  assert.ok(bestelltext(viel, 'de').length < 4096);
+});
+
+test('Webhook ohne richtiges Geheimnis wird abgelehnt', async () => {
+  const { log, post } = aufbau();
+  assert.equal((await post({ message: { text: '/start x', chat: { id: 1 } } }, 'falsch')).status, 401);
+  assert.equal(log.length, 0);
+});
+
+test('Startlink verbindet, Knopf nimmt an, Blockieren trennt', async () => {
+  const { log, webhook } = aufbau({ rpc: { bot_verbinden: 'a', bot_antwort: auftrag, bot_holen: [] } });
+  await webhook({ message: { text: '/start abc', from: { language_code: 'de' }, chat: { id: 7, type: 'private' } } });
+  assert.deepEqual(log[0], ['bot_verbinden', { p_start: 'abc', p_chat: 7, p_sprache: 'de' }]);
+  assert.match(log[1][1].text, /^Verbunden/);
+  log.length = 0;
+  await webhook({ callback_query: { id: 'q', from: {}, data: `a:${id}`, message: { chat: { id: 7 } } } });
+  assert.deepEqual(log[0], ['bot_antwort', { p_chat: 7, p_auftrag: id, p_status: 'angenommen' }]);
+  assert.equal(log[1][0], 'answerCallbackQuery');
+  log.length = 0;
+  await webhook({ my_chat_member: { chat: { id: 7 }, new_chat_member: { status: 'kicked' } } });
+  assert.deepEqual(log, [['bot_trennen', { p_chat: 7 }]]);
+});
+
+test('Verteiler meldet Erfolg, blockierte Chats und lässt Störungen für später liegen', async () => {
+  const zeile = { id: 1, art: 'neu', kanal: 'telegram', ziel: '7', sprache: 'de', auftrag };
+  const fertig = async (antwort) => {
+    const { log, post } = aufbau({ rpc: { bot_holen: [zeile] }, telegram: { sendMessage: antwort } });
+    await post({});
+    return log.find(([n]) => n === 'bot_fertig')?.[1];
+  };
+  assert.deepEqual(await fertig({ ok: true, result: { message_id: 5 } }), { p_id: 1, p_ergebnis: 'ok', p_nachricht: 5 });
+  assert.equal((await fertig({ ok: false, error_code: 403 })).p_ergebnis, 'weg');
+  assert.equal(await fertig({ ok: false, error_code: 429 }), undefined);
+});
+
+test('Knöpfe folgen dem Bearbeitungsstand, Übersicht zählt nur Offenes', async () => {
+  const a = { ...auftrag, status: 'angenommen', beantwortet: '2026-07-05T10:00:00Z', zuletzt: [], positionen: [{ ...auftrag.positionen[0], status: 'fertig' }, auftrag.positionen[1]] };
+  assert.deepEqual(knoepfe(a).inline_keyboard.map((r) => r.map((k) => k.callback_data.replace(id, ''))), [['h::27', 'n::27'], ['f::28'], ['z:', 'p:']]);
+  assert.match(uebersicht([a]), /1 von 2 fertig\n\nNoch zu kochen:\n1 × Tee$/);
+  const { log, webhook } = aufbau({ rpc: { bot_status: true, bot_holen: [] } });
+  await webhook({ callback_query: { id: 'q', from: {}, data: `h:${id}:27`, message: { chat: { id: 7 } } } });
+  assert.deepEqual(log[0], ['bot_status', { p_chat: 7, p_auftrag: id, p_nummer: 27, p_tat: 'abgeholt' }]);
+});
+
+test('Browser-Mitteilung: nur der Empfänger kann sie lesen, abgelaufene Adressen fallen weg', async () => {
+  const { subtle } = crypto;
+  const text = (s) => new TextEncoder().encode(s);
+  const empf = await subtle.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, true, ['deriveBits']);
+  const oeffentlich = new Uint8Array(await subtle.exportKey('raw', empf.publicKey));
+  const auth = crypto.getRandomValues(new Uint8Array(16));
+  const paar = await neuesPaar();
+  let anfrage;
+  const sende = (status) => sendePush('https://fcm.googleapis.com/x', { p256dh: b64(oeffentlich), auth: b64(auth) }, 'Nr. 41 ist fertig', paar, async (url, o) => { anfrage = o; return new Response(null, { status }); });
+  assert.deepEqual([await sende(410), await sende(503), await sende(201)], ['weg', null, 'ok']);
+  const [, kopf, daten, unterschrift, k] = /^vapid t=([^.]+)\.([^.]+)\.([^,]+), k=(.+)$/.exec(anfrage.headers.Authorization);
+  const pruef = await subtle.importKey('raw', ausB64(k), { name: 'ECDSA', namedCurve: 'P-256' }, false, ['verify']);
+  assert.ok(await subtle.verify({ name: 'ECDSA', hash: 'SHA-256' }, pruef, ausB64(unterschrift), text(`${kopf}.${daten}`)));
+  // Gegenseite nach RFC 8291 mit node:crypto nachgebaut.
+  const b = anfrage.body, salt = b.slice(0, 16), absender = b.slice(21, 86);
+  const geheim = new Uint8Array(await subtle.deriveBits({ name: 'ECDH', public: await subtle.importKey('raw', absender, { name: 'ECDH', namedCurve: 'P-256' }, false, []) }, empf.privateKey, 256));
+  const ikm = hkdfSync('sha256', geheim, auth, Buffer.concat([text('WebPush: info\0'), oeffentlich, absender]), 32);
+  const cek = hkdfSync('sha256', ikm, salt, text('Content-Encoding: aes128gcm\0'), 16), iv = hkdfSync('sha256', ikm, salt, text('Content-Encoding: nonce\0'), 12);
+  const d = createDecipheriv('aes-128-gcm', Buffer.from(cek), Buffer.from(iv));
+  d.setAuthTag(b.slice(-16));
+  assert.equal(Buffer.concat([d.update(b.slice(86, -16)), d.final()]).toString(), 'Nr. 41 ist fertig\x02');
+});
