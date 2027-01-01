@@ -126,6 +126,10 @@ On request, we let you know when a stall accepts the order, the food is ready or
 - **Telegram:** We store your chat ID and the language and send you the order number, stall, pick-up time, status and the link to the status page. What is said about Telegram above, including transfers to other countries, also applies here. You can also withdraw by sending /stop in the chat.
 - **Browser notification:** For this, your browser sets up a small background program (service worker) and a delivery address with its maker's service, for example Google, Apple, Mozilla or Microsoft. This only happens with your consent (§ 25(1) TDDDG). We store the delivery address, the related keys and the language. The notification with order number, stall and status is encrypted, so the service cannot read its content. It does learn when we send something to your device. The maker processes this data under its own responsibility, including in the USA. If it is not certified under the EU-U.S. Data Privacy Framework, your consent also covers this transfer (Art. 49(1)(a) GDPR). Public authorities there may access data more easily, and rights may be harder to enforce. ‘Switch off’ on the status page ends notifications for all orders on this device and removes the delivery address and the background program.
 
+- **Confirmation by email:** If you enter your address, we send you exactly one email with the order number, stalls, dishes, prices, pick-up time and the link to the status page. It is sent by Resend as described above, including in the USA. We delete the address after sending, at the latest after one hour. To keep it to one email and prevent anyone from flooding other people's inboxes, we keep the time the email was requested until the order is deleted.
+
+“Add to calendar” makes your browser create a calendar file on your device. Nothing is sent to us.
+
 ## 8. Links to other providers
 
 This website links to other services, such as Google Maps for directions, Instagram, TikTok, Facebook, delivery services and the stalls' own websites. The provider only receives data from you when you click a link. Its own privacy policy then applies.
