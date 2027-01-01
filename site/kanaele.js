@@ -42,7 +42,7 @@ export function baueKanaele({ app, esc, datenschutz }) {
   const summe = (gerichte) => gerichte.some((g) => g.cent == null) ? null : gerichte.reduce((n, g) => n + g.anzahl * g.cent, 0);
   const preis = (gerichte) => { const c = summe(gerichte); return c === null ? '' : euro(c); };
 
-  const position = (a, p) => `<li><p><b>${L('Nr.', 'No.')} ${esc(p.nummer)}${p.name ? `, ${esc(p.name)}` : ''}</b> ${{ fertig: L('fertig', 'ready'), abgeholt: L('abgeholt', 'picked up'), nicht_da: L('nicht erschienen', 'no-show') }[p.status] ?? ''}</p>
+  const position = (a, p) => `<li><p><b>${L('Nr.', 'No.')} ${esc(p.nummer)}${p.name ? `, ${esc(p.name)}` : ''}</b> ${{ fertig: L('fertig', 'ready'), abgeholt: L('abgeholt', 'picked up'), nicht_da: L('nicht erschienen', 'no-show') }[p.status] ?? ''}${p.spaeter ? ` ${L(`kommt ${esc(p.spaeter)} Minuten später`, `${esc(p.spaeter)} minutes late`)}` : ''}</p>
     ${a.links?.[p.kaeufer] ? `<p><a href="#/bestellung/${esc(a.links[p.kaeufer])}" target="_blank">${L('So sieht es der Käufer', 'What the customer sees')}</a></p>` : ''}
     <p class="klein">${p.gerichte.map((g) => `${esc(g.anzahl)} × ${esc(g.name)} ${preis([g])}`).join('<br>')}${p.gerichte.length > 1 && preis(p.gerichte) ? `<br>${L('Zusammen', 'Total')} ${preis(p.gerichte)}` : ''}</p>
     ${a.status === 'angenommen' && (!p.status || p.status === 'fertig') ? `<p class="taten">${p.status ? knopf(a, 'abgeholt', L('Abgeholt', 'Picked up'), p.nummer) + knopf(a, 'nicht_da', L('Nicht erschienen', 'No-show'), p.nummer) : knopf(a, 'fertig', L('Fertig zubereitet', 'Ready'), p.nummer)}</p>` : ''}</li>`;
@@ -123,7 +123,8 @@ export function baueKanaele({ app, esc, datenschutz }) {
     }),
     'tg-trennen': () => tue(async () => { await rufe('telegram_trennen', { p_code: code }); link = null; return L('Telegram getrennt', 'Telegram disconnected'); }),
     'mail-weg': () => tue(async () => { await rufe('mail_setzen', { p_code: code, p_mail: '' }); return L('Adresse gelöscht', 'Address deleted'); }),
-    testbestellung: () => tue(async () => ({ ok: L('Testbestellung ist unterwegs', 'Test order is on its way'), warten: L('Bitte warte 30 Sekunden', 'Please wait 30 seconds') }[await rufe('stand_test', { p_code: code })]
+    testbestellung: () => tue(async () => ({ ok: L('Testbestellung ist unterwegs', 'Test order is on its way'), warten: L('Bitte warte 30 Sekunden', 'Please wait 30 seconds'),
+      pause: L('Dein Stand macht gerade Pause. Beende sie im Chat mit /pause.', 'Your stall is paused. End the pause with /pause in the chat.'), zu: L('Dein Stand ist heute als geschlossen eingetragen.', 'Your stall is marked as closed today.') }[await rufe('stand_test', { p_code: code })]
       ?? L('Bitte zuerst einen Weg einschalten', 'Please switch on a channel first'))),
     status: (k) => tue(async () => await rufe('stand_status', { p_code: code, p_auftrag: k.id, p_nummer: k.nummer ? +k.nummer : null, p_tat: k.tat }) ? L('Gespeichert', 'Saved') : L('Diese Bestellung gibt es nicht mehr', 'This order no longer exists')),
     auftrag: (k) => tue(async () => await rufe('stand_antwort', { p_code: code, p_auftrag: k.id, p_status: k.status }) ? L('Gespeichert', 'Saved') : L('Diese Bestellung gibt es nicht mehr', 'This order no longer exists')),

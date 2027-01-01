@@ -117,14 +117,18 @@ export const PREIS_HOECHSTENS = 50000;
 export function pruefeLive(d, tag) {
   const h = d?.heute?.tag === tag ? d.heute : {};
   const name = text(h.tagesgericht?.name, 80);
+  const zuTage = Array.isArray(d?.zuTage) ? d.zuTage.filter((x) => /^\d{4}-\d\d-\d\d$/.test(x) && x >= tag).sort() : [];
   return {
     preise: Object.fromEntries(Object.entries(d?.preise ?? {}).filter(([, c]) => ganz(c, PREIS_HOECHSTENS))),
     heute: {
-      zu: h.zu === true,
+      zu: h.zu === true || zuTage.includes(tag),
       hinweis: text(h.hinweis, 200),
       tagesgericht: name ? { name, cent: ganz(h.tagesgericht.cent, PREIS_HOECHSTENS) ? h.tagesgericht.cent : null } : null,
       aus: Array.isArray(h.aus) ? h.aus.filter((x) => typeof x === 'string') : [],
     },
+    // Im Telegram-Bot eingetragen: kommende freie Tage und Pause für Bestellungen.
+    zuTage: zuTage.filter((x) => x > tag),
+    pauseBis: Number.isFinite(Date.parse(d?.pauseBis)) ? d.pauseBis : null,
   };
 }
 // "8,50", "8.5 €" oder "8" in Cent. null, wenn es kein Preis ist.

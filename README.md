@@ -104,6 +104,8 @@ Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Ein Bestellsystem
 - Nach dem Annehmen gibt es je Bestellung Knöpfe für „fertig“, „abgeholt“ und „nicht erschienen“ (`supabase/bestellstatus.sql`).
 - Käufer bekommen eine Nummer, die an allen Ständen gilt, und eine Statusseite (`#/bestellung/<code>`). Auf Wunsch gibt es Mitteilungen per Telegram oder im Browser (`supabase/kaeufer.sql`, `site/push.js`). Die Schlüssel für Browser-Mitteilungen legt „einrichten“ selbst an.
 - Die Statusseite ist zugleich die Bestellbestätigung: nach dem Bestellen auf `#/bestellung/<code>` weiterleiten. Auf Wunsch geht eine einzige E-Mail an den Käufer (`supabase/bestaetigung.sql`), die Adresse wird danach gelöscht.
+- Befehle im Chat (`supabase/botmenue.sql`, `menue.js`): Stände haben `/heute`, `/offen`, `/pause`, `/ausverkauft`, `/geschlossen` und `/umsatz`, Käufer `/status` und `/verspaetet`, alle `/hilfe`, `/sprache` und `/stop`. Englische Namen gelten immer mit. Die Gerichte für `/ausverkauft` kommen beim Öffnen des Stand-Zugangs in die Datenbank.
+- Bei Pause, freiem Tag oder ausverkauftem Gericht bricht `streetfood_bestellen` mit `pause:`, `zu:` oder `ausverkauft:` ab. Gerichte brauchen dafür ihre `id`.
 - Ein Bestellsystem ruft später `streetfood_bestellen(bestellungen)` auf, das Format steht in `kaeufer.sql`. Als Name genügt Vorname oder Kürzel.
 - Vor echten Bestellungen offen: Hinweis am Namensfeld, „nicht erschienen“ nicht an Telegram schicken, Nachrichten des Bots binnen 48 Stunden löschen, keine Freitexte an Telegram, anwaltlich klären, welche Bestätigung Gäste in jedem Fall bekommen müssen (§§ 312i, 312f BGB).
 

@@ -5,6 +5,7 @@ import { berlinTag, leseCent, PREIS_HOECHSTENS, zettelKey } from './modell.js';
 import { rufe } from './server.js';
 import { L } from './sprache.js';
 
+const uhrzeit = (t) => new Date(t).toLocaleTimeString('de-DE', { timeZone: 'Europe/Berlin', hour: '2-digit', minute: '2-digit' });
 const alsEingabe = (cent) => cent == null ? '' : (cent / 100).toFixed(2).replace('.', L(',', '.'));
 
 export function baueZugang(k) {
@@ -72,6 +73,7 @@ export function baueZugang(k) {
     app.innerHTML = `${k.kopf(esc(s.anzeigename), L('Stand-Zugang', 'Stall login'))}${k.nav(null)}
       <main class="breite schmal"><form id="stand" novalidate>
         ${s.id === DEMO_ID ? `<p class="achtung">${L('Das ist der Demo-Stand. Ändere etwas, speichere und sieh dir das Ergebnis an.', 'This is the demo stall. Change something, save it and look at the result.')}</p>` : ''}
+        ${Date.parse(roh.pauseBis) > Date.now() ? `<p class="achtung">${L(`Pause bis ${uhrzeit(roh.pauseBis)} Uhr, bis dahin kommen keine neuen Bestellungen. Im Telegram-Chat mit /pause beenden.`, `Paused until ${uhrzeit(roh.pauseBis)}, no new orders until then. End it with /pause in the Telegram chat.`)}</p>` : ''}
         <h2>${L('Heute', 'Today')}</h2><p class="klein">${L('Gilt nur heute und verschwindet um Mitternacht von selbst.', 'Applies today only and disappears at midnight.')}</p>
         <div class="formular">
           <label class="chip gross-chip"><input type="checkbox" name="zu" ${h.zu ? 'checked' : ''}><span>${L('Heute geschlossen', 'Closed today')}</span></label>
@@ -93,6 +95,8 @@ export function baueZugang(k) {
     form.addEventListener('input', () => { ungespeichert = true; form.querySelector('.meldung').textContent = L('Noch nicht gespeichert', 'Not saved yet'); });
     form.addEventListener('submit', () => speichere(form, s));
     kanaele.oeffne(code, s);
+    // Damit „ausverkauft“ auch im Telegram-Bot geht, kennt er die Gerichte so, wie sie am Stand heißen.
+    rufe('stand_menue', { p_code: code, p_menue: s.kategorien.flatMap((x) => x.gerichte).map((g) => ({ id: g.id, name: g.original ?? g.name })) }).catch(() => {});
   }
 
   function lies(form) {
