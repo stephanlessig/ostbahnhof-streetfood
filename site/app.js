@@ -6,7 +6,7 @@ import { baueRunden } from './runden.js';
 import { rufe } from './server.js';
 import { baueZugang } from './zugang.js';
 import { baueBestellung } from './bestellung.js';
-import { datum, euro, flaggen, L, setzeSprache, sprache } from './sprache.js';
+import { datum, euro, flaggen, L, setzeSprache, sprachAdresse, sprache, startSprache, WURZEL } from './sprache.js';
 import { farbe, szene, zeichnung } from './bilder.js';
 import { googleMoeglich, markiere, vergissKarte, zeigeKarte } from './karte.js';
 
@@ -56,7 +56,7 @@ const gFilter = { text: '', kost: '', bis: 0, offen: false, alles: false, zeige:
 /* Zugang */
 
 async function lade(datei) {
-  const antwort = await fetch(`inhalt/${datei}`, { cache: 'no-cache' });
+  const antwort = await fetch(`${WURZEL}inhalt/${datei}`, { cache: 'no-cache' });
   if (!antwort.ok) throw new Error(`${datei}: ${antwort.status}`);
   return new Uint8Array(await antwort.arrayBuffer());
 }
@@ -111,6 +111,13 @@ document.getElementById('torbild').innerHTML = szene();
 /* Sprache */
 
 const wahl = document.getElementById('sprache');
+// Die Adresse folgt der Sprache, ohne neu zu laden: So bleiben Ansicht, Eingaben und Anmeldung erhalten.
+function richteAdresse() {
+  const soll = sprachAdresse(location.href, WURZEL, sprache);
+  if (soll === location.href) return false;
+  history.replaceState(history.state, '', soll);
+  return true;
+}
 function sprich(s) {
   setzeSprache(s);
   document.documentElement.lang = sprache;
@@ -119,8 +126,13 @@ function sprich(s) {
   // Die Anmeldung steht fest in index.html, dort trägt data-en die englische Fassung.
   document.querySelectorAll('#recht a').forEach((a) => { a.href = a.href.replace(/(\.en)?\.html$/, L('.html', '.en.html')); });
   document.querySelectorAll('[data-en]').forEach((el) => { el.dataset.de ??= el.textContent; el.textContent = el.dataset[sprache]; });
+  document.querySelector('link[rel=manifest]').href = `${WURZEL}${L('app', 'app.en')}.webmanifest`;
+  richteAdresse();
 }
-sprich(speicher.lies('sprache') ?? (/^de/i.test(navigator.language) ? 'de' : 'en'));
+// Links ohne /en/ öffnen wie bisher in der gewählten Sprache oder der des Browsers, Links mit /en/ immer auf Englisch.
+sprich(startSprache(location.href, WURZEL, speicher.lies('sprache'), navigator.language));
+// Zurück im Verlauf kann auf einen Eintrag vor dem Sprachwechsel führen. Nach dem Umschreiben bleibt hashchange aus.
+addEventListener('popstate', () => { if (richteAdresse()) zeige(); });
 wahl.addEventListener('click', (e) => {
   const neu = e.target.closest('[data-sprache]')?.dataset.sprache;
   if (!neu || neu === sprache) return;
@@ -236,7 +248,7 @@ function uebersicht() {
   setzeTageszeit();
   const da = modell.staende.filter((s) => !s.zuPruefen);
   const offen = da.filter((s) => statusVon(s).art === 'offen').length;
-  app.innerHTML = `<header class="held">${szene()}<div class="breite"><h1><img class="logo" src="logo/${document.documentElement.dataset.zeit === 'nacht' ? 'dunkel' : 'hell'}.svg" alt="Ostbahnhof Streetfood" width="440" height="276"></h1>
+  app.innerHTML = `<header class="held">${szene()}<div class="breite"><h1><img class="logo" src="${WURZEL}logo/${document.documentElement.dataset.zeit === 'nacht' ? 'dunkel' : 'hell'}.svg" alt="Ostbahnhof Streetfood" width="440" height="276"></h1>
       <p>${da.length} ${L('Stände', 'stalls')}, ${offen ? L(`${offen} davon jetzt geöffnet`, `${offen} open now`) : L('gerade alle geschlossen', 'all closed right now')}</p></div></header>
     ${nav('')}
     <main class="breite">
@@ -422,7 +434,7 @@ function kartenSeite() {
   ladeFotos();
 }
 
-const datenschutz = () => document.getElementById('recht').hidden ? '' : ` <a href="${L('datenschutz.html', 'datenschutz.en.html')}">${L('Mehr in der Datenschutzerklärung', 'More in the privacy policy')}</a>.`;
+const datenschutz = () => document.getElementById('recht').hidden ? '' : ` <a href="${WURZEL}${L('datenschutz.html', 'datenschutz.en.html')}">${L('Mehr in der Datenschutzerklärung', 'More in the privacy policy')}</a>.`;
 
 async function baueKarte() {
   const ort = app.querySelector('#karte');
@@ -668,7 +680,7 @@ function appSeite() {
       if (wahl.checked) {
         meldung.textContent = L('Wird gespeichert …', 'Saving …');
         speicher.setze('offline', 1);
-        await navigator.serviceWorker.register('sw.js');
+        await navigator.serviceWorker.register(`${WURZEL}sw.js`);
         await fuelleOffline((await navigator.serviceWorker.ready).active);
         meldung.textContent = L('Gespeichert. Die Seite öffnet sich jetzt auch ohne Netz.', 'Saved. The site now opens without a connection too.')
           + (speicher.lies('passwort') ? '' : ` ${L('Das Passwort gibst du dabei weiterhin ein.', 'You will still need to enter the password.')}`);

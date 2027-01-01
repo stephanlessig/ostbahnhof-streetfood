@@ -8,9 +8,9 @@ self.addEventListener('push', (e) => {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   if (!/^[0-9a-f]{32}$/.test(e.notification.data ?? '')) return;
-  const url = new URL(`./#/bestellung/${e.notification.data}`, self.location.href).href;
+  const ziel = `#/bestellung/${e.notification.data}`;
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((alle) => {
-    const offen = alle.find((c) => c.url === url);
-    return offen ? offen.focus() : self.clients.openWindow(url);
+    const offen = alle.find((c) => c.url.endsWith(ziel));
+    return offen ? offen.focus() : self.clients.openWindow(new URL(`./${ziel}`, self.location.href).href);
   }));
 });

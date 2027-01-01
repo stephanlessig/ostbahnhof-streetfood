@@ -1,8 +1,8 @@
 // Bestätigung und Status für Käufer unter einem Link: Nummer, Ablauf je Stand, Kalender, E-Mail und Mitteilungen.
 import { rufe } from './server.js';
-import { euro, L, sprache } from './sprache.js';
+import { euro, L, sprache, WURZEL } from './sprache.js';
 
-const ORT = './mitteilung/';
+const ORT = `${WURZEL}mitteilung/`;
 const pushMoeglich = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
 const bytes = (s) => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0));
 
@@ -191,7 +191,7 @@ export function baueBestellung(k) {
   }
   async function einschalten() {
     if (await Notification.requestPermission() !== 'granted') return L('Dein Browser erlaubt keine Mitteilungen. Du kannst das in seinen Einstellungen ändern.', 'Your browser does not allow notifications. You can change this in its settings.');
-    const reg = await navigator.serviceWorker.register('push.js', { scope: ORT });
+    const reg = await navigator.serviceWorker.register(`${WURZEL}push.js`, { scope: ORT });
     for (let i = 0; !reg.active && i < 50; i++) await new Promise((r) => { setTimeout(r, 100); });
     let a;
     try {

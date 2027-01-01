@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Bewusst keine robots.txt-Sperre: Suchmaschinen müssen die Seite abrufen dürfen, um noindex zu sehen. -->
+<meta name="robots" content="noindex, nofollow, noarchive">
+<!-- OpenStreetMap verlangt die Herkunft der Seite, nicht den genauen Pfad. -->
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' https://maps.googleapis.com https://maps.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' blob: data: https://tile.openstreetmap.org https://*.googleapis.com https://*.gstatic.com https://*.google.com; connect-src 'self' https://*.supabase.co https://*.googleapis.com https://*.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#2b1512">
+<title>Ostbahnhof Streetfood</title>
+<link rel="icon" href="../logo/symbol.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../logo/symbol-180.png">
+<link rel="manifest" href="../app.en.webmanifest">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<div id="sprache" role="group" aria-label="Language"></div>
+<div id="app">
+  <main class="tor">
+    <div id="torbild"></div>
+    <div class="torkarte">
+      <h1><img class="logo" src="../logo/hell.svg" alt="Ostbahnhof Streetfood" width="440" height="276"></h1>
+      <p data-en="This site is not public yet." data-de="Diese Seite ist noch nicht öffentlich.">This site is not public yet.</p>
+      <form id="tor">
+        <label for="passwort" data-en="Password" data-de="Passwort">Password</label>
+        <input id="passwort" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required>
+        <label class="merken"><input id="merken" type="checkbox"> <span data-en="Remember on this device" data-de="Auf diesem Gerät merken">Remember on this device</span></label>
+        <button class="knopf" data-en="Open" data-de="Öffnen">Open</button>
+        <p id="fehler" role="alert"></p>
+      </form>
+      <noscript><p>Zum Entschlüsseln der Inhalte wird JavaScript benötigt. JavaScript is needed to decrypt this site.</p></noscript>
+    </div>
+  </main>
+</div>
+<!-- Eingeblendet von scripts/recht.mjs, sobald es die Seiten gibt. -->
+<nav id="recht" hidden><a href="../impressum.en.html" data-en="Legal notice" data-de="Impressum">Legal notice</a> <a href="../datenschutz.en.html" data-en="Privacy policy" data-de="Datenschutz">Privacy policy</a></nav>
+<div id="hinweis" role="status" hidden></div>
+<script type="module" src="../app.js"></script>
+</body>
+</html>

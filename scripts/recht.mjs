@@ -46,7 +46,7 @@ const seite = (s, name, inhalt) => `<!DOCTYPE html>
 </head>
 <body class="recht">
 <main class="breite schmal">
-<p class="rechtkopf"><a href="./">Ostbahnhof Streetfood</a> <a href="${name}${s === 'de' ? '.en' : ''}.html" lang="${s === 'de' ? 'en' : 'de'}">${s === 'de' ? 'English' : 'Deutsch'}</a></p>
+<p class="rechtkopf"><a href="${s === 'de' ? './' : 'en/'}">Ostbahnhof Streetfood</a> <a href="${name}${s === 'de' ? '.en' : ''}.html" lang="${s === 'de' ? 'en' : 'de'}">${s === 'de' ? 'English' : 'Deutsch'}</a></p>
 ${inhalt}
 </main>
 </body>
@@ -59,10 +59,12 @@ async function baue(angaben, ziel) {
     await writeFile(path.join(ziel, `${name}${s === 'en' ? '.en' : ''}.html`), seite(s, name, html(md)));
   }
   // Erst jetzt gibt es die Seiten, also die Links darauf einblenden.
-  const index = path.join(ziel, 'index.html');
-  const alt = await readFile(index, 'utf8');
-  if (!alt.includes('id="recht"')) throw new Error('index.html ohne id="recht"');
-  await writeFile(index, alt.replace('id="recht" hidden', 'id="recht"'));
+  for (const datei of ['index.html', 'en/index.html']) {
+    const index = path.join(ziel, datei);
+    const alt = await readFile(index, 'utf8');
+    if (!alt.includes('id="recht"')) throw new Error(`${datei} ohne id="recht"`);
+    await writeFile(index, alt.replace('id="recht" hidden', 'id="recht"'));
+  }
 }
 
 if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {

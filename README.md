@@ -31,7 +31,12 @@ Ob ein Stand in der Hauptliste steht, entscheidet `zugehoerigkeit_markt`: `siche
 
 ## Deutsch und Englisch
 
-Die Flaggen oben rechts schalten die Sprache um. Beim ersten Besuch entscheidet die Sprache des Browsers.
+Deutsch liegt unter `/`, Englisch unter `/en/`. Die Flaggen oben rechts wechseln die Adresse ohne Neuladen, die Ansicht hinter dem `#` bleibt. Ein Link mit `/en/` öffnet immer Englisch. Ein Link ohne `/en/` öffnet die zuletzt gewählte Sprache, beim ersten Besuch die des Browsers.
+
+- **Nach Änderungen** an `site/index.html` oder `site/app.webmanifest`: `npm run englisch` erzeugt `site/en/index.html` und `site/app.en.webmanifest` neu. `npm test` meldet, wenn das fehlt.
+- **Pfade im Code** beginnen mit `WURZEL` aus `site/sprache.js`, sonst suchen sie unter `/en/` vergeblich.
+- **Vor der Freigabe für Suchmaschinen:** `hreflang`-Verweise ergänzen und prüfen, ob die automatische Sprachwahl unter `/` die deutsche Fassung verdeckt.
+
 
 - **Oberfläche:** Beide Fassungen stehen im Code nebeneinander, etwa `L('Stände', 'Stalls')`.
 - **Inhalte:** `daten/en.json` ordnet jedem deutschen Text aus `daten/staende.json` die englische Fassung zu. `npm run verschluesseln` listet Texte ohne Übersetzung auf, sie erscheinen sonst auch auf Englisch deutsch.
