@@ -105,7 +105,7 @@ Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Ein Bestellsystem
 - Käufer bekommen eine Nummer, die an allen Ständen gilt, und eine Statusseite (`#/bestellung/<code>`). Auf Wunsch gibt es Mitteilungen per Telegram oder im Browser (`supabase/kaeufer.sql`, `site/push.js`). Die Schlüssel für Browser-Mitteilungen legt „einrichten“ selbst an.
 - Die Statusseite ist zugleich die Bestellbestätigung: nach dem Bestellen auf `#/bestellung/<code>` weiterleiten. Auf Wunsch geht eine einzige E-Mail an den Käufer (`supabase/bestaetigung.sql`), die Adresse wird danach gelöscht.
 - Ein Bestellsystem ruft später `streetfood_bestellen(bestellungen)` auf, das Format steht in `kaeufer.sql`. Als Name genügt Vorname oder Kürzel.
-- Vor echten Bestellungen offen: Hinweis am Namensfeld, „nicht erschienen“ nicht an Telegram schicken, Nachrichten des Bots binnen 48 Stunden löschen, keine Freitexte an Telegram.
+- Vor echten Bestellungen offen: Hinweis am Namensfeld, „nicht erschienen“ nicht an Telegram schicken, Nachrichten des Bots binnen 48 Stunden löschen, keine Freitexte an Telegram, anwaltlich klären, welche Bestätigung Gäste in jedem Fall bekommen müssen (§§ 312i, 312f BGB).
 
 Einrichten: Bot bei [@BotFather](https://t.me/BotFather) anlegen, Token als Secret `STREETFOOD_TELEGRAM_TOKEN` in Supabase eintragen (nie ins Repo), Function ohne JWT-Prüfung veröffentlichen, dann einmal im SQL-Editor:
 
