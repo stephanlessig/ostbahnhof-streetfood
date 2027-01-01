@@ -112,6 +112,8 @@ with c as (select replace(gen_random_uuid()::text, '-', '') as code),
 select code from c;
 ```
 
+Beim Bot gehört in @BotFather unter „Edit Bot“ die Adresse der Datenschutzerklärung als Privacy Policy hinein. Die Rechtstexte müssen dafür veröffentlicht sein (Secret `RECHT_ANGABEN`).
+
 Für E-Mail zusätzlich das Secret `STREETFOOD_RESEND_KEY`, die Domain bei Resend bestätigen und „einrichten“ noch einmal aufrufen.
 
 ## App und Nutzung ohne Netz

@@ -2,6 +2,7 @@
 const SEITE = 'https://ostbahnhofstreetfood.de/#/zugang';
 const T = {
   de: {
+    datenschutz: 'Datenschutz: https://ostbahnhofstreetfood.de/datenschutz.html',
     titel: (n, z) => `${n} ${n === 1 ? 'Bestellung' : 'Bestellungen'} für ${z} Uhr`, test: 'TEST, bitte nichts kochen', erinnerung: 'Erinnerung: noch nicht bestätigt',
     gesamt: 'Insgesamt', nummer: 'Nr.', lang: 'Die Aufteilung nach Nummern steht im Stand-Zugang:',
     angenommen: (z) => `✅ Angenommen um ${z} Uhr`, problem: (z) => `⚠️ Problem gemeldet um ${z} Uhr`, ja: '✅ Annehmen', nein: '⚠️ Problem',
@@ -12,6 +13,7 @@ const T = {
     weg: 'Diese Bestellung gibt es nicht mehr.', okJa: 'Angenommen', okNein: 'Problem gemeldet',
   },
   en: {
+    datenschutz: 'Privacy: https://ostbahnhofstreetfood.de/datenschutz.en.html',
     titel: (n, z) => `${n} ${n === 1 ? 'order' : 'orders'} for ${z}`, test: 'TEST, please do not cook anything', erinnerung: 'Reminder: not confirmed yet',
     gesamt: 'In total', nummer: 'No.', lang: 'The split by number is in the stall login:',
     angenommen: (z) => `✅ Accepted at ${z}`, problem: (z) => `⚠️ Problem reported at ${z}`, ja: '✅ Accept', nein: '⚠️ Problem',
@@ -124,11 +126,11 @@ export function baueBot({ token, mailKey, mailVon, url, rpc, hole = fetch }) {
     const [, befehl, rest] = /^\/(\w+)(?:@\w+)?(?:\s+(\S+))?/.exec(m.text) ?? [];
     if (befehl === 'start' && rest) {
       const stand = await rpc('bot_verbinden', { p_start: rest, p_chat: m.chat.id, p_sprache: t === T.en ? 'en' : 'de' });
-      await schreibe(m.chat.id, stand === null ? `${t.abgelaufen} ${SEITE}` : stand === 'voll' ? t.voll : stand === '_leitung' ? t.leitung : t.verbunden);
+      await schreibe(m.chat.id, stand === null ? `${t.abgelaufen} ${SEITE}` : stand === 'voll' ? t.voll : `${stand === '_leitung' ? t.leitung : t.verbunden}\n\n${t.datenschutz}`);
     } else if (befehl === 'stop') {
       await rpc('bot_trennen', { p_chat: m.chat.id });
       await schreibe(m.chat.id, t.getrennt);
-    } else if (befehl || m.chat.type === 'private') await schreibe(m.chat.id, `${t.hilfe} ${SEITE}`);
+    } else if (befehl || m.chat.type === 'private') await schreibe(m.chat.id, `${t.hilfe} ${SEITE}\n\n${t.datenschutz}`);
   }
 
   // Beliebig oft aufrufbar: meldet den Webhook an und merkt sich den Namen des Bots für die Links.

@@ -97,15 +97,23 @@ Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist
 
 ### Bestellungen per Telegram
 
-Ein Stand kann seinen Zugang mit unserem Telegram-Bot verbinden. Dann speichern wir die Chat-Kennung, die Telegram dafür vergibt, den zugehörigen Stand, die Sprache und den Zeitpunkt. Wir schicken Bestellungen mit Nummer, Gerichten, Mengen und Abholzeit in diesen Chat und speichern die Antwort des Standes. Namen von Gästen übermitteln wir nicht. Derzeit gibt es nur Testbestellungen mit erfundenen Angaben.
+Wer einen Stand-Zugang oder den Demo-Stand nutzt, kann ihn freiwillig mit unserem Telegram-Bot verbinden. Dann speichern wir in unserer Datenbank bei Supabase (Abschnitt 3) die Chat-Kennung von Telegram, den zugehörigen Stand, die Sprache und den Zeitpunkt der Verbindung. Der Link zum Verbinden enthält einen Einmal-Code, den wir nur als Prüfwert (Hash) speichern. Er gilt 15 Minuten. Telegram übermittelt uns mit jeder Nachricht an den Bot auch Namen, gegebenenfalls den Nutzernamen und den Nachrichtentext. Diese Angaben speichern wir nicht in unserer Datenbank.
 
-Telegram verarbeitet Nachrichten und Kontodaten in eigener Verantwortung, auch außerhalb der EU und ohne Ende-zu-Ende-Verschlüsselung. Mehr dazu in der [Datenschutzerklärung von Telegram](https://telegram.org/privacy/eu).
+Wir schicken Bestellungen mit Nummer, Gerichten, Mengen und Abholzeit in den Chat. Wir speichern die Bestellung, die Antwort des Standes, die Zeitpunkte und die Kennung der verschickten Nachricht. Antwortet ein Stand nicht oder meldet er ein Problem, bekommen auch wir eine Nachricht per Telegram. Namen von Gästen übermitteln wir nicht. Derzeit gibt es nur Testbestellungen mit erfundenen Angaben.
 
-Rechtsgrundlage ist die Einwilligung des Standes (Art. 6 Abs. 1 lit. a DSGVO), für die Übermittlung in Länder ohne Angemessenheitsbeschluss Art. 49 Abs. 1 lit. a DSGVO. In diesen Ländern kann das Datenschutzniveau niedriger sein, zum Beispiel beim Zugriff durch Behörden. Die Verbindung lässt sich jederzeit im Stand-Zugang oder mit /stop im Chat trennen, dann löschen wir die Chat-Kennung. Bestellungen löschen wir nach zwei Tagen.
+Telegram verarbeitet Kontodaten und Nachrichten in eigener Verantwortung. Nach eigenen Angaben speichert Telegram Daten von Nutzern aus dem Europäischen Wirtschaftsraum in den Niederlanden und kann sie an Unternehmen der eigenen Gruppe auf den Britischen Jungferninseln und in Dubai weitergeben. Nachrichten mit Bots sind nicht Ende-zu-Ende-verschlüsselt. Mehr dazu in der [Datenschutzerklärung von Telegram](https://telegram.org/privacy/eu).
+
+Rechtsgrundlage ist die Einwilligung der Person, die den Bot verbindet (Art. 6 Abs. 1 lit. a DSGVO). Soweit dabei Daten in Länder ohne Angemessenheitsbeschluss übermittelt werden, umfasst die Einwilligung auch diese Übermittlung (Art. 49 Abs. 1 lit. a DSGVO). Dort gibt es möglicherweise keine unabhängige Datenschutzaufsicht, Behörden können leichter auf Daten zugreifen und Rechte lassen sich schwerer durchsetzen.
+
+Die Einwilligung lässt sich jederzeit für die Zukunft widerrufen: im Stand-Zugang mit „Alle trennen“ oder mit /stop im Chat. Dann löschen wir die Chat-Kennung. Beim Demo-Stand löschen wir sie spätestens nach 24 Stunden. Bestellungen löschen wir nach zwei Tagen. Bereits verschickte Nachrichten bleiben im Chat, bis sie dort gelöscht werden.
 
 ### Kopie per E-Mail
 
-Auf Wunsch schicken wir einem Stand eine Kopie jeder Bestellung per E-Mail. Dafür speichern wir die Adresse, ob sie bestätigt ist und wann wir zuletzt einen Code verschickt haben. Den Versand übernimmt Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) als unser Auftragsverarbeiter (Art. 28 DSGVO). Resend verarbeitet Daten vor allem in den USA und ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert, ergänzend gelten die Standardvertragsklauseln der EU-Kommission. Rechtsgrundlage ist die Einwilligung des Standes (Art. 6 Abs. 1 lit. a DSGVO). Sie lässt sich jederzeit im Stand-Zugang widerrufen, „Adresse löschen“ entfernt die Adresse sofort. Mehr dazu in der [Datenschutzerklärung von Resend](https://resend.com/legal/privacy-policy).
+Auf Wunsch schicken wir einem Stand eine Kopie jeder Bestellung per E-Mail. Dafür speichern wir die Adresse, ob sie bestätigt ist und ob die Kopie eingeschaltet ist. Zur Bestätigung schicken wir einen Code, der eine Stunde gilt. Damit niemand massenhaft Codes verschicken kann, speichern wir auch den Zeitpunkt und die Anzahl der verschickten Codes und der Eingabeversuche. Eine Adresse, die nicht bestätigt wird, löschen wir nach einem Tag.
+
+Den Versand übernimmt Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) als unser Auftragsverarbeiter (Art. 28 DSGVO). Resend verarbeitet Daten vor allem in den USA und ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert, ergänzend gelten die Standardvertragsklauseln der EU-Kommission. Mehr dazu in der [Datenschutzerklärung von Resend](https://resend.com/legal/privacy-policy).
+
+Rechtsgrundlage ist die Einwilligung (Art. 6 Abs. 1 lit. a DSGVO). Sie lässt sich jederzeit für die Zukunft widerrufen. „Adresse löschen“ im Stand-Zugang entfernt die Adresse sofort aus unserer Datenbank.
 
 ## 8. Links zu anderen Anbietern
 

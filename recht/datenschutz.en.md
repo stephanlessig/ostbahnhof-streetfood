@@ -99,15 +99,23 @@ The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is enabling stalls
 
 ### Orders via Telegram
 
-A stall can connect its access to our Telegram bot. We then store the chat ID that Telegram assigns, the stall it belongs to, the language and the time. We send orders with number, dishes, quantities and pick-up time to this chat and store the stall's answer. We do not pass on guests' names. At present there are only test orders with made-up details.
+Anyone using a stall login or the demo stall can choose to connect it to our Telegram bot. We then store the Telegram chat ID, the stall it belongs to, the language and the time of connection in our database at Supabase (section 3). The link for connecting contains a one-time code, which we store only as a check value (hash). It is valid for 15 minutes. With every message to the bot, Telegram also sends us the name, the username if there is one, and the message text. We do not store these in our database.
 
-Telegram processes messages and account data under its own responsibility, including outside the EU and without end-to-end encryption. See the [Telegram privacy policy](https://telegram.org/privacy/eu) for details.
+We send orders with number, dishes, quantities and pick-up time to the chat. We store the order, the stall's answer, the times and the ID of the message sent. If a stall does not answer or reports a problem, we also receive a message via Telegram. We do not pass on guests' names. At present there are only test orders with made-up details.
 
-The legal basis is the stall's consent (Art. 6(1)(a) GDPR) and, for transfers to countries without an adequacy decision, Art. 49(1)(a) GDPR. The level of data protection in these countries may be lower, for example regarding access by authorities. The connection can be ended at any time in the stall login or by sending /stop in the chat. We then delete the chat ID. We delete orders after two days.
+Telegram processes account data and messages under its own responsibility. Telegram states that it stores data of users from the European Economic Area in the Netherlands and may share it with companies of its group in the British Virgin Islands and Dubai. Messages with bots are not end-to-end encrypted. See the [Telegram privacy policy](https://telegram.org/privacy/eu) for details.
+
+The legal basis is the consent of the person connecting the bot (Art. 6(1)(a) GDPR). Where data is transferred to countries without an adequacy decision, the consent also covers this transfer (Art. 49(1)(a) GDPR). These countries may have no independent data protection authority, public authorities may access data more easily, and rights may be harder to enforce.
+
+Consent can be withdrawn at any time for the future: with “Disconnect all” in the stall login or by sending /stop in the chat. We then delete the chat ID. For the demo stall, we delete it after 24 hours at the latest. We delete orders after two days. Messages already sent stay in the chat until they are deleted there.
 
 ### Copy by email
 
-On request, we send a stall a copy of every order by email. For this we store the address, whether it has been confirmed and when we last sent a code. Emails are sent by Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) as our processor (Art. 28 GDPR). Resend processes data mainly in the USA and states that it is certified under the EU-U.S. Data Privacy Framework. The European Commission's standard contractual clauses also apply. The legal basis is the stall's consent (Art. 6(1)(a) GDPR). It can be withdrawn at any time in the stall login, and deleting the address there removes it immediately. See the [Resend privacy policy](https://resend.com/legal/privacy-policy) for details.
+On request, we send a stall a copy of every order by email. For this we store the address, whether it has been confirmed and whether the copy is switched on. To confirm the address, we send a code that is valid for one hour. To prevent codes being sent in bulk, we also store the time and number of codes sent and of attempts to enter them. We delete an address that is not confirmed after one day.
+
+Emails are sent by Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) as our processor (Art. 28 GDPR). Resend processes data mainly in the USA and states that it is certified under the EU-U.S. Data Privacy Framework. The European Commission's standard contractual clauses also apply. See the [Resend privacy policy](https://resend.com/legal/privacy-policy) for details.
+
+The legal basis is consent (Art. 6(1)(a) GDPR). It can be withdrawn at any time for the future. “Delete address” in the stall login removes the address from our database immediately.
 
 ## 8. Links to other providers
 

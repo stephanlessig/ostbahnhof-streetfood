@@ -3,7 +3,7 @@ import { DEMO_ID } from './demo.js';
 import { rufe } from './server.js';
 import { L } from './sprache.js';
 
-export function baueKanaele({ app, esc }) {
+export function baueKanaele({ app, esc, datenschutz }) {
   let code, stand, d;
   let link = null; // geöffneter Telegram-Link, bis die Verbindung steht
   let takt;
@@ -51,7 +51,8 @@ export function baueKanaele({ app, esc }) {
       <p class="klein">${verbunden ? L(`Verbunden mit ${d.chats} ${d.chats === 1 ? 'Chat' : 'Chats'}.`, `Connected to ${d.chats} ${d.chats === 1 ? 'chat' : 'chats'}.`) : L('Neue Bestellungen kommen als Nachricht aufs Handy, annehmen geht mit einem Tipp. Diese Seite muss dafür nicht offen sein.', 'New orders arrive as a message on your phone, one tap accepts them. This page does not need to stay open.')}</p>
       ${link ? `<p><a class="knopf" href="https://t.me/${esc(d.bot)}?start=${esc(link.code)}" target="_blank" rel="noopener">${L('Telegram öffnen', 'Open Telegram')}</a></p>
         <p class="klein">${L('In Telegram auf „Starten“ tippen. Der Link gilt 15 Minuten und für ein Handy.', 'Tap “Start” in Telegram. The link is valid for 15 minutes and for one phone.')}</p>`
-      : `<p class="taten"><button type="button" class="knopf ${verbunden ? 'hell' : ''}" data-tun="tg-link">${verbunden ? L('Weiteres Handy verbinden', 'Connect another phone') : L('Mit Telegram verbinden', 'Connect Telegram')}</button>
+      : `<p class="klein">${L('Freiwillig: Wenn du verbindest, speichern wir deine Chat-Kennung und schicken Bestellungen über Telegram. Telegram kann Daten auch in Länder außerhalb der EU weitergeben, zum Beispiel nach Dubai. Dort gibt es möglicherweise keine unabhängige Datenschutzaufsicht, Behörden können leichter zugreifen und deine Rechte sind schwerer durchzusetzen. Mit deinem Klick willigst du in beides ein. Du kannst das jederzeit mit /stop im Chat oder hier widerrufen.', 'Optional: if you connect, we store your chat ID and send orders via Telegram. Telegram may also pass data to countries outside the EU, for example Dubai. There may be no independent data protection authority there, public authorities may access data more easily, and your rights are harder to enforce. By clicking you consent to both. You can withdraw at any time by sending /stop in the chat or here.')}${datenschutz()}</p>
+        <p class="taten"><button type="button" class="knopf ${verbunden ? 'hell' : ''}" data-tun="tg-link">${verbunden ? L('Einwilligen und weiteres Handy verbinden', 'Agree and connect another phone') : L('Einwilligen und verbinden', 'Agree and connect')}</button>
         ${verbunden ? `<button type="button" class="textknopf" data-tun="tg-trennen">${L('Alle trennen', 'Disconnect all')}</button>` : ''}</p>`}`;
   }
 
@@ -59,6 +60,7 @@ export function baueKanaele({ app, esc }) {
     if (stand.id === DEMO_ID) return `<p>${L('Am Demo-Stand ausgeschaltet.', 'Switched off for the demo stall.')}</p>`;
     if (!d.mailMoeglich && !d.mail) return `<p>${L('Die E-Mail-Kopie ist noch nicht eingerichtet.', 'Email copies are not set up yet.')}</p>`;
     if (!d.mail) return `<form id="mail-neu" class="formular"><label>${L('E-Mail-Adresse', 'Email address')}<input type="email" name="mail" maxlength="200" autocomplete="email" required></label>
+      <p class="klein">${L('Mit dem Anfordern willigst du ein, dass wir die Adresse speichern und dir Bestellungen per E-Mail schicken. Den Versand übernimmt Resend in den USA. Du kannst die Adresse jederzeit hier löschen.', 'By requesting a code you agree that we store the address and send you orders by email. Emails are sent by Resend in the USA. You can delete the address here at any time.')}${datenschutz()}</p>
       <button class="knopf hell">${L('Code anfordern', 'Request code')}</button></form>`;
     const weg = `<button type="button" class="textknopf" data-tun="mail-weg">${L('Adresse löschen', 'Delete address')}</button>`;
     if (!d.mailOk) return `<form id="mail-code" class="formular"><p>${L('Wir haben einen Code geschickt an', 'We sent a code to')} ${esc(d.mail)}.</p>

@@ -628,7 +628,7 @@ function sicher(el) {
   return false;
 }
 const bausteine = {
-  app, esc, speicher, icon, kopf, nav, fuss, hinweis, teile, adresse, sicher, anrufen, punkt, statusText, original, zettelAnsicht, standVon, setzeLive,
+  app, esc, speicher, icon, kopf, nav, fuss, hinweis, datenschutz, teile, adresse, sicher, anrufen, punkt, statusText, original, zettelAnsicht, standVon, setzeLive,
   modell: () => modell, eintraege: () => eintraege, zugang: () => roh.zugang ?? {},
 };
 const runden = baueRunden(bausteine);

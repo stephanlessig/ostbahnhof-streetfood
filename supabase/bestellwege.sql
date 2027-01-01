@@ -81,6 +81,28 @@ alter table public.streetfood_ausgang enable row level security;
 revoke all on public.streetfood_bot, public.streetfood_kanaele, public.streetfood_chats, public.streetfood_startcodes,
   public.streetfood_auftraege, public.streetfood_nachrichten, public.streetfood_ausgang from anon, authenticated;
 
+-- Widerruf: Mit der Verbindung oder Adresse verschwindet auch, was dafür noch in der Warteschlange liegt.
+create function public.streetfood_chat_weg() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  delete from public.streetfood_ausgang g where g.kanal = 'telegram' and g.ziel = old.chat::text
+    and case when old.stand = '_leitung' then g.art in ('warnung', 'problem')
+      else g.art not in ('warnung', 'problem') and exists (select 1 from public.streetfood_auftraege a where a.id = g.auftrag and a.stand = old.stand) end;
+  delete from public.streetfood_nachrichten n using public.streetfood_auftraege a where a.id = n.auftrag and a.stand = old.stand and n.chat = old.chat;
+  return null;
+end $$;
+create trigger streetfood_chat_weg after delete on public.streetfood_chats for each row execute function public.streetfood_chat_weg();
+
+create function public.streetfood_mail_weg() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new.mail is not distinct from old.mail and (new.mail_an or not old.mail_an) then return null; end if;
+  delete from public.streetfood_ausgang g where g.kanal = 'mail' and g.ziel = old.mail
+    and (g.auftrag is null or exists (select 1 from public.streetfood_auftraege a where a.id = g.auftrag and a.stand = old.stand));
+  return null;
+end $$;
+create trigger streetfood_mail_weg after update or delete on public.streetfood_kanaele for each row execute function public.streetfood_mail_weg();
+
 -- Weckt die Function. Sie arbeitet nur die Warteschlange ab, deshalb braucht der Aufruf kein Geheimnis.
 create function public.streetfood_anstossen() returns void
 language sql set search_path = '' as $$
@@ -275,7 +297,10 @@ begin
   if not found or g.kanal <> 'telegram' then return; end if;
   if p_ergebnis = 'weg' then delete from public.streetfood_chats where chat = g.ziel::bigint; end if;
   if p_ergebnis = 'ok' and p_nachricht is not null and g.art in ('neu', 'erinnerung') then
-    insert into public.streetfood_nachrichten values (g.auftrag, g.ziel::bigint, p_nachricht) on conflict do nothing;
+    -- Nur solange der Chat verbunden ist, er könnte während des Versands getrennt worden sein.
+    insert into public.streetfood_nachrichten select g.auftrag, c.chat, p_nachricht
+      from public.streetfood_chats c join public.streetfood_auftraege a on a.id = g.auftrag and a.stand = c.stand
+      where c.chat = g.ziel::bigint on conflict do nothing;
   end if;
 end $$;
 
@@ -321,6 +346,7 @@ begin
   delete from public.streetfood_startcodes where bis < now();
   -- Wie alles am Demo-Stand gilt auch die Verbindung nur 24 Stunden.
   delete from public.streetfood_chats where stand = 'demo-stand' and angelegt < now() - interval '24 hours';
+  update public.streetfood_kanaele set mail = null, mail_code = null where mail is not null and not mail_ok and mail_gesendet < now() - interval '1 day';
   delete from public.streetfood_ausgang where versuche >= 5 and ab < now();
   if exists (select 1 from public.streetfood_ausgang where ab <= now()) then perform public.streetfood_anstossen(); end if;
 end $$;
@@ -330,7 +356,7 @@ do $$
 declare f regprocedure;
 begin
   for f in select p.oid::regprocedure from pg_proc p where p.pronamespace = 'public'::regnamespace and p.proname in (
-    'streetfood_anstossen', 'streetfood_einreihen', 'streetfood_auftrag_neu', 'streetfood_antwort', 'streetfood_stand_von', 'streetfood_kanaele_laden',
+    'streetfood_chat_weg', 'streetfood_mail_weg', 'streetfood_anstossen', 'streetfood_einreihen', 'streetfood_auftrag_neu', 'streetfood_antwort', 'streetfood_stand_von', 'streetfood_kanaele_laden',
     'streetfood_kanaele_waehlen', 'streetfood_telegram_link', 'streetfood_telegram_trennen', 'streetfood_mail_setzen', 'streetfood_mail_bestaetigen',
     'streetfood_stand_test', 'streetfood_stand_antwort', 'streetfood_bot_eingerichtet', 'streetfood_bot_holen', 'streetfood_bot_fertig',
     'streetfood_bot_verbinden', 'streetfood_bot_trennen', 'streetfood_bot_antwort', 'streetfood_takt')
