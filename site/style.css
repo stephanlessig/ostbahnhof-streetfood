@@ -112,6 +112,8 @@ figcaption { font-size: .9rem; margin-top: .35rem; } figcaption .nachweis { disp
 .kopf figure { position: relative; } .kopf .symbol { bottom: 2.75rem; } .kopf .nachweis { color: var(--ink); }
 .nachweise li { display: flex; gap: 1rem; padding: 1rem 0; border-top: 1px solid var(--linie); } .nachweise img { width: 8rem; height: 6rem; object-fit: cover; border-radius: .8rem; flex: none; } .nachweise p { margin: 0; }
 .ort { grid-column: 1 / -1; order: 4; }
+.markt { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 1rem 2rem; align-items: start; }
+.markt img, .markt .szene { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 1.1rem; } .markt .szene { background: linear-gradient(var(--himmel1), var(--himmel2)); }
 .kachel:hover .zeichnung { transform: scale(1.07) rotate(-2deg); }
 .kachel .text { padding: .75rem .25rem 0; }
 .kachel h3 { margin: .45rem 0 .15rem; font-size: 1.5rem; }

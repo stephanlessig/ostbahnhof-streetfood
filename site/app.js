@@ -320,13 +320,24 @@ function plan() {
   return `<svg class="vorschau" viewBox="${kasten.join(' ')}" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${punkte.map((p) => `<circle cx="${p.x}" cy="${p.y}" r="3.200" fill="${farbe(p.stand.motiv)}"/>`).join('')}</svg>`;
 }
 
+// Solange kein Foto des Markts vorliegt (daten/fotos/_platz/), steht die gezeichnete Szene als Platzhalter da.
+function marktGeschichte() {
+  const f = modell.markt.eigene_fotos?.[0];
+  return `<section class="ort"><h2>${L('Die Geschichte des Markts', 'The story of the market')}</h2><div class="markt">
+    <figure>${f ? foto(f, altText(f, L('Der Streetfood-Markt', 'The street food market'))) : szene()}<figcaption>${f ? nachweis(f) : L('Platzhalter: Ein Foto vom Markt folgt.', 'Placeholder: a photo of the market will follow.')}</figcaption></figure>
+    <div><p>${L('Früher kam man von hier vermutlich mit einem Beutel Kartoffeln nach Hause: Ältere Marktverzeichnisse führen zwischen Ostbahnhof und dem ehemaligen Kaufhaus einen Wochenmarkt. Heute kommt man mit Fernweh zurück.', 'People probably used to go home from here with a bag of potatoes: older market listings show a weekly market between Ostbahnhof and the former department store. Today you go back with wanderlust.')}</p>
+      <p>${L('Im Juli 2024 berichtete ein Lokalsender schon über Salteñas aus Bolivien, Plov aus Usbekistan, Kochbananen aus Ghana und Corndogs aus Korea. Andere brauchen für so eine Route Visa und Impfpass, hier reicht eine Mittagspause.', 'By July 2024 a local broadcaster was already reporting on salteñas from Bolivia, plov from Uzbekistan, plantains from Ghana and corn dogs from Korea. Elsewhere that route takes visas and a vaccination card, here a lunch break will do.')}</p>
+      <p>${L('Wer den ersten Imbiss aufgestellt hat und wann, ist noch offen. Dieses Kapitel schreiben wir, sobald die Stände es uns erzählt haben.', 'Who set up the first stall, and when, is still an open question. We will write that chapter once the stalls have told us.')}</p>
+      <p class="klein">${L('Quellen', 'Sources')}: ${link('https://friedrichshain-kreuzberg-online.de/index.php/streetfoodmarket-berlin/', 'FKTV, 10.07.2024')}, ${link('https://www.in-berlin-brandenburg.com/Einkaufen_Berlin/Wochenmaerkte/Friedrichshain-Kreuzberg/', L('Marktverzeichnis, Stand Mai 2023', 'market listing, as of May 2023'))}</p></div></div></section>`;
+}
+
 function kartenSeite() {
   app.innerHTML = `${kopf(L('Karte', 'Map'), L('So findest du die Stände auf dem Hermann-Stöhr-Platz', 'How to find the stalls on Hermann-Stöhr-Platz'))}${nav('karte')}
     <main class="breite kartenseite">
       <div class="rahmen"><div id="karte"></div><div id="auswahl">${auswahl()}</div></div>
       <ul class="kartenliste">${modell.staende.map((s) => `<li><button type="button" data-tun="pin" data-id="${esc(s.id)}" aria-pressed="${s.id === kartenStand}"><span class="punkt" style="background:${farbe(s.motiv)}">${zeichnung(s.motiv)}</span><span>${esc(s.anzeigename)}${statusText(s)}</span></button></li>`).join('')}</ul>
       <p class="klein" id="kartenhinweis"></p>
-      ${modell.markt.eigene_fotos?.length ? `<section class="ort"><h2>${L('Der Platz', 'The square')}</h2><div class="bilder">${modell.markt.eigene_fotos.map((f) => `<figure>${foto(f, altText(f, 'Hermann-Stöhr-Platz'))}<figcaption>${esc(f.nachweis?.alt)}${nachweis(f)}</figcaption></figure>`).join('')}</div></section>` : ''}
+      ${marktGeschichte()}
     </main>${fuss()}`;
   baueKarte();
   // Auch nach der Wahl des Kartendienstes wird die Seite neu aufgebaut, nicht nur über zeige().

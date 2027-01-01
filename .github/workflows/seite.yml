@@ -25,7 +25,7 @@ jobs:
       contents: read
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.pages.outputs.page_url || steps.nochmal.outputs.page_url }}
     concurrency:
       group: pages
     steps:
@@ -40,4 +40,11 @@ jobs:
         with:
           path: site
       - id: pages
+        uses: actions/deploy-pages@v5
+        continue-on-error: true
+      # GitHub findet das eben hochgeladene Artefakt manchmal erst verzögert.
+      - if: steps.pages.outcome == 'failure'
+        run: sleep 45
+      - id: nochmal
+        if: steps.pages.outcome == 'failure'
         uses: actions/deploy-pages@v5
