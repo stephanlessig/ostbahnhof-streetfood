@@ -11,7 +11,7 @@ export function baueBestellung(k) {
   let code, d, abo, link, takt, stand = null, gestartet = 0, offen = 0;
 
   const ort = () => app.querySelector('#bestellung');
-  const melde = (t) => { const m = ort()?.querySelector('.meldung'); if (m) m.textContent = t; };
+  const melde = (t) => { const m = (fenster()?.open ? fenster() : ort())?.querySelector('.meldung'); if (m) m.textContent = t; };
   const aboHolen = async () => pushMoeglich ? await (await navigator.serviceWorker.getRegistration(ORT))?.pushManager.getSubscription() : null;
 
   // Zeigt, von wann die Angaben sind. So fällt auf, wenn die Verbindung fehlt.
@@ -36,7 +36,8 @@ export function baueBestellung(k) {
   async function seite(c) {
     code = c; d = null; link = null;
     clearInterval(takt);
-    app.innerHTML = `${k.kopf(L('Deine Bestellung', 'Your order'), '')}${k.nav(null)}<main class="breite schmal" id="bestellung"><p>${L('Lädt …', 'Loading …')}</p></main>${k.fuss()}`;
+    app.innerHTML = `${k.kopf(L('Deine Bestellung', 'Your order'), '')}${k.nav(null)}<main class="breite schmal" id="bestellung"><p>${L('Lädt …', 'Loading …')}</p></main><dialog id="weg-fenster"></dialog>${k.fuss()}`;
+    fenster().addEventListener('click', (e) => { if (e.target === fenster()) fenster().close(); });
     abo = await aboHolen().catch(() => null);
     await auffrischen(true);
     clearInterval(takt);
@@ -67,7 +68,8 @@ export function baueBestellung(k) {
       ort().innerHTML = `<p>${L('Diese Bestellung gibt es nicht. Bestellungen werden nach zwei Tagen gelöscht.', 'This order does not exist. Orders are deleted after two days.')}</p>`;
       return;
     }
-    if (neu.telegram && !d?.telegram) link = null;
+    // In Telegram verbunden, während das Fenster noch offen ist.
+    if (neu.telegram && !d?.telegram) { link = null; if (fenster()?.dataset.weg === 'telegram') fenster().close(); }
     const anders = JSON.stringify(neu) !== JSON.stringify(d);
     d = neu;
     if (anders) male();
@@ -105,15 +107,6 @@ export function baueBestellung(k) {
     setTimeout(() => URL.revokeObjectURL(a.href), 60_000);
   }
 
-  function mail() {
-    const kopf = `<h3>${L('Bestätigung per E-Mail', 'Confirmation by email')}</h3>`;
-    if (d.mailWeg) return `${kopf}<p>${L('Die E-Mail ist angefordert. Kommt nichts an, sieh im Spam-Ordner nach.', 'The email has been requested. If nothing arrives, check your spam folder.')}</p>`;
-    if (!d.mailMoeglich) return d.test ? `${kopf}<p class="klein">${L('Der E-Mail-Versand ist noch nicht eingerichtet.', 'Sending emails is not set up yet.')}</p>` : '';
-    return `${kopf}<form class="formular" id="kaeufer-mail"><label>${L('E-Mail-Adresse (freiwillig)', 'Email address (optional)')}<input type="email" name="mail" maxlength="200" autocomplete="email" required></label>
-      <p class="klein">${L('Du bekommst genau eine E-Mail mit Nummer, Bestellung und Link. Prüfe die Adresse: Wer die E-Mail bekommt, sieht über den Link deine Bestellung. Den Versand übernimmt Resend in den USA und speichert die E-Mail 30 Tage. Wir löschen die Adresse nach dem Versand, spätestens nach einer Stunde. Mit dem Absenden willigst du darin ein.', 'You will get exactly one email with your number, order and link. Check the address: anyone who gets the email can see your order through the link. It is sent by Resend in the USA, which keeps the email for 30 days. We delete the address after sending, at the latest after one hour. By sending this form you consent to this.')}${datenschutz()}</p>
-      <button class="knopf hell">${L('Bestätigung schicken', 'Send confirmation')}</button></form>`;
-  }
-
   const nameVon = (t) => k.standVon(t.stand)?.anzeigename ?? t.stand_name ?? t.stand;
   function teil(t) {
     const s = k.standVon(t.stand);
@@ -123,29 +116,50 @@ export function baueBestellung(k) {
       <p class="klein">${t.gerichte.map((g) => `${esc(g.anzahl)} × ${esc(g.name)}${g.cent == null ? '' : ` ${euro(g.anzahl * g.cent)}`}`).join('<br>')}${cent === null ? '' : `<br>${L('Am Stand zu zahlen', 'To pay at the stall')}: ${euro(cent)}`}</p>${s ? `<p class="klein"><a href="#/stand/${esc(s.id)}">${L('Zum Stand und zur Karte', 'Stall details and map')}</a></p>` : ''}</li>`;
   }
 
-  function telegram() {
-    if (!d.bot) return '';
-    if (d.telegram) return `<h3>Telegram</h3><p>${L('Du bekommst Nachrichten per Telegram.', 'You will get messages via Telegram.')}</p><p class="taten"><button type="button" class="textknopf" data-tun="kaeufer-tg-aus">${L('Ausschalten', 'Switch off')}</button></p>`;
-    if (link) return `<h3>Telegram</h3><p><a class="knopf" href="https://t.me/${esc(d.bot)}?start=${esc(link)}" target="_blank" rel="noopener">${L('Telegram öffnen', 'Open Telegram')}</a></p><p class="klein">${L('In Telegram auf „Starten“ tippen. Der Link gilt 15 Minuten.', 'Tap “Start” in Telegram. The link is valid for 15 minutes.')}</p>`;
-    return `<h3>Telegram</h3><p class="klein">${L('Freiwillig: Wenn du verbindest, speichern wir deine Chat-Kennung bis zu zwei Tage und schicken dir den Status über Telegram. Du kannst dort auch melden, dass du später kommst. Telegram kann Daten auch in Länder außerhalb der EU weitergeben, zum Beispiel nach Dubai. Dort gibt es möglicherweise keine unabhängige Datenschutzaufsicht, Behörden können leichter zugreifen und deine Rechte sind schwerer durchzusetzen. Mit deinem Klick willigst du in beides ein. Du kannst das jederzeit mit /stop im Chat oder hier widerrufen.', 'Optional: if you connect, we store your chat ID for up to two days and send you the status via Telegram. You can also use it to say that you are running late. Telegram may also pass data to countries outside the EU, for example Dubai. There may be no independent data protection authority there, public authorities may access data more easily, and your rights are harder to enforce. By clicking you consent to both. You can withdraw at any time by sending /stop in the chat or here.')}${datenschutz()}</p>
-      <p><button type="button" class="knopf hell" data-tun="kaeufer-tg">${L('Einwilligen und verbinden', 'Agree and connect')}</button></p>`;
+  // Ein Weg je Zeile. Eingeschaltet wird erst im Fenster, dort steht der Datenschutzhinweis immer direkt über dem Knopf.
+  function wege() {
+    return [
+      d.bot && { id: 'telegram', name: 'Telegram', an: d.telegram, aus: 'kaeufer-tg-aus', stand: d.telegram ? L('Eingeschaltet', 'Switched on') : L('Nachricht im Chat', 'Message in the chat'), knopf: L('Einschalten', 'Switch on') },
+      d.push && { id: 'glocke', name: L('Dieses Gerät', 'This device'), an: d.pushAn, aus: 'kaeufer-push-aus', fehlt: !pushMoeglich, stand: d.pushAn ? L('Eingeschaltet', 'Switched on') : pushMoeglich ? L('Mitteilung vom Browser', 'Browser notification') : L('In diesem Browser nicht möglich', 'Not available in this browser'), knopf: L('Einschalten', 'Switch on') },
+      (d.mailMoeglich || d.mailWeg || d.test) && { id: 'mail', name: 'E-Mail', fertig: d.mailWeg, fehlt: !d.mailMoeglich, stand: d.mailWeg ? L('Angefordert, sieh auch im Spam nach', 'Requested, check your spam folder too') : d.mailMoeglich ? L('Einmalige Bestätigung', 'One confirmation') : L('Noch nicht eingerichtet', 'Not set up yet'), knopf: L('Eintragen', 'Enter') },
+    ].filter(Boolean);
   }
+  const zeile = (w) => `<li class="${w.an || w.fertig ? 'an' : ''}"><span class="wegbild ${w.id}">${k.icon(w.id)}</span><span class="was"><b>${w.name}</b><small>${w.stand}</small></span>
+    ${w.an ? `<button type="button" class="knopf hell" data-tun="${w.aus}" aria-label="${w.name}: ${L('ausschalten', 'switch off')}">${L('Ausschalten', 'Switch off')}</button>` : w.fehlt || w.fertig ? '' : `<button type="button" class="knopf" data-tun="weg" data-weg="${w.id}" aria-label="${w.name}: ${w.knopf}">${w.knopf}</button>`}
+    <button type="button" class="info" data-tun="weg" data-weg="${w.id}" aria-label="${w.name}: ${L('Infos und Datenschutz', 'details and privacy')}">i</button></li>`;
 
-  function browser() {
-    if (!d.push) return '';
-    const kopf = `<h3>${L('Mitteilung auf diesem Gerät', 'Notification on this device')}</h3>`;
-    if (!pushMoeglich) return `${kopf}<p class="klein">${L('Dieser Browser kann das nicht. Auf dem iPhone geht es nur, wenn du die Seite zum Home-Bildschirm hinzufügst und dort öffnest.', 'This browser cannot do that. On an iPhone it only works if you add the site to your home screen and open it there.')}</p>`;
-    if (d.pushAn) return `${kopf}<p>${L('Eingeschaltet. Du kannst die Seite schließen.', 'Switched on. You can close this page.')}</p><p class="taten"><button type="button" class="textknopf" data-tun="kaeufer-push-aus">${L('Ausschalten', 'Switch off')}</button></p>`;
-    return `${kopf}<p class="klein">${L('Freiwillig: Dein Gerät meldet sich, auch wenn diese Seite geschlossen ist. Dafür richtet dein Browser ein kleines Hintergrundprogramm ein, und wir speichern bis zu zwei Tage seine Zustelladresse. Die Nachricht läuft verschlüsselt über den Dienst des Browser-Herstellers, zum Beispiel Google, Apple, Mozilla oder Microsoft. Er kann Daten wie die Zustelladresse und den Zeitpunkt in den USA verarbeiten. Dort können Behörden leichter darauf zugreifen und deine Rechte sind schwerer durchzusetzen. Mit deinem Klick willigst du in all das ein. Ausschalten kannst du es jederzeit hier.', 'Optional: your device alerts you even when this page is closed. For this, your browser sets up a small background program and we store its delivery address for up to two days. The message travels encrypted through the browser maker’s service, for example Google, Apple, Mozilla or Microsoft. It may process data such as the delivery address and the time in the USA. Public authorities there may access it more easily, and your rights are harder to enforce. By clicking you consent to all of this. You can switch it off here at any time.')}${datenschutz()}</p>
-      <p><button type="button" class="knopf hell" data-tun="kaeufer-push">${L('Einwilligen und einschalten', 'Agree and switch on')}</button></p>`;
+  const TEXTE = {
+    telegram: () => `<p>${L('Freiwillig: Wenn du verbindest, speichern wir deine Chat-Kennung bis zu zwei Tage und schicken dir den Status über Telegram. Du kannst dort auch melden, dass du später kommst. Telegram kann Daten auch in Länder außerhalb der EU weitergeben, zum Beispiel nach Dubai. Dort gibt es möglicherweise keine unabhängige Datenschutzaufsicht, Behörden können leichter zugreifen und deine Rechte sind schwerer durchzusetzen. Mit deinem Klick willigst du in beides ein. Du kannst das jederzeit mit /stop im Chat oder hier widerrufen.', 'Optional: if you connect, we store your chat ID for up to two days and send you the status via Telegram. You can also use it to say that you are running late. Telegram may also pass data to countries outside the EU, for example Dubai. There may be no independent data protection authority there, public authorities may access data more easily, and your rights are harder to enforce. By clicking you consent to both. You can withdraw at any time by sending /stop in the chat or here.')}${datenschutz()}</p>`,
+    glocke: () => pushMoeglich ? `<p>${L('Freiwillig: Dein Gerät meldet sich, auch wenn diese Seite geschlossen ist. Dafür richtet dein Browser ein kleines Hintergrundprogramm ein, und wir speichern bis zu zwei Tage seine Zustelladresse. Die Nachricht läuft verschlüsselt über den Dienst des Browser-Herstellers, zum Beispiel Google, Apple, Mozilla oder Microsoft. Er kann Daten wie die Zustelladresse und den Zeitpunkt in den USA verarbeiten. Dort können Behörden leichter darauf zugreifen und deine Rechte sind schwerer durchzusetzen. Mit deinem Klick willigst du in all das ein. Ausschalten kannst du es jederzeit hier.', 'Optional: your device alerts you even when this page is closed. For this, your browser sets up a small background program and we store its delivery address for up to two days. The message travels encrypted through the browser maker’s service, for example Google, Apple, Mozilla or Microsoft. It may process data such as the delivery address and the time in the USA. Public authorities there may access it more easily, and your rights are harder to enforce. By clicking you consent to all of this. You can switch it off here at any time.')}${datenschutz()}</p>` : `<p>${L('Dieser Browser kann das nicht. Auf dem iPhone geht es nur, wenn du die Seite zum Home-Bildschirm hinzufügst und dort öffnest.', 'This browser cannot do that. On an iPhone it only works if you add the site to your home screen and open it there.')}</p>`,
+    mail: () => `<p>${L('Du bekommst genau eine E-Mail mit Nummer, Bestellung und Link. Prüfe die Adresse: Wer die E-Mail bekommt, sieht über den Link deine Bestellung. Den Versand übernimmt Resend in den USA und speichert die E-Mail 30 Tage. Wir löschen die Adresse nach dem Versand, spätestens nach einer Stunde. Mit dem Absenden willigst du darin ein.', 'You will get exactly one email with your number, order and link. Check the address: anyone who gets the email can see your order through the link. It is sent by Resend in the USA, which keeps the email for 30 days. We delete the address after sending, at the latest after one hour. By sending this form you consent to this.')}${datenschutz()}</p>`,
+  };
+  function fensterInhalt(w) {
+    const knopf = (tun, text) => `<p><button type="button" class="knopf" data-tun="${tun}">${text}</button></p>`;
+    if (w.id === 'telegram' && link && !w.an) return `<p>${L('Tippe in Telegram auf „Starten“. Der Link gilt 15 Minuten.', 'Tap “Start” in Telegram. The link is valid for 15 minutes.')}</p><p><a class="knopf" href="https://t.me/${esc(d.bot)}?start=${esc(link)}" target="_blank" rel="noopener">${k.icon('telegram')}${L('Telegram öffnen', 'Open Telegram')}</a></p>`;
+    const text = TEXTE[w.id]();
+    if (w.an || w.fehlt || w.fertig) return `<p><b>${w.stand}</b></p>${text}`;
+    if (w.id === 'telegram') return text + knopf('kaeufer-tg', L('Einwilligen und verbinden', 'Agree and connect'));
+    if (w.id === 'glocke') return text + knopf('kaeufer-push', L('Einwilligen und einschalten', 'Agree and switch on'));
+    return `<form class="formular" id="kaeufer-mail"><label>${L('E-Mail-Adresse (freiwillig)', 'Email address (optional)')}<input type="email" name="mail" maxlength="200" autocomplete="email" required></label>${text}<button class="knopf">${L('Bestätigung schicken', 'Send confirmation')}</button></form>`;
+  }
+  const fenster = () => app.querySelector('#weg-fenster');
+  function oeffneFenster(id) {
+    const w = wege().find((x) => x.id === id);
+    const f = fenster();
+    f.dataset.weg = id;
+    f.innerHTML = `<div><h2 tabindex="-1" autofocus><span class="wegbild ${id}">${k.icon(id)}</span>${w.name}</h2>${fensterInhalt(w)}<p class="meldung" role="status"></p><p><button type="button" class="textknopf" data-tun="weg-zu">${L('Schließen', 'Close')}</button></p></div>`;
+    if (!f.open) f.showModal();
+    f.scrollTop = 0;
+    f.querySelector('#kaeufer-mail')?.addEventListener('submit', (e) => tue(async () => {
+      const r = await rufe('kaeufer_mail', { p_code: code, p_mail: new FormData(e.target).get('mail').trim(), p_sprache: sprache });
+      return r === 'ok' ? L('Die E-Mail ist unterwegs', 'The email is on its way') : r === 'falsch' ? L('Bitte prüfe die Adresse', 'Please check the address')
+        : r === 'schon' ? L('Die E-Mail wurde schon angefordert', 'The email was already requested') : L('Heute können wir keine weiteren E-Mails schicken', 'We cannot send any more emails today');
+    }));
   }
 
   function male() {
     const frisch = d.teile.every((t) => t.status === 'offen' && !t.stufe);
     const cent = summe(d.teile.flatMap((t) => t.gerichte));
-    // Was gerade ins Feld getippt wird, soll eine Aktualisierung überstehen.
-    const feld = ort().querySelector('#kaeufer-mail input');
-    const tippt = feld && { wert: feld.value, aktiv: document.activeElement === feld };
     ort().innerHTML = `${frisch ? `<h2>${L('Danke, deine Bestellung ist angekommen', 'Thank you, we have received your order')}</h2>` : ''}<p class="nummer"><small>${L('Deine Nummer', 'Your number')}</small> <b>${esc(d.nummer)}</b>${d.name ? ` ${esc(d.name)}` : ''}</p>
       ${d.test ? `<p class="achtung">${L('Das ist eine Testbestellung mit erfundenen Angaben.', 'This is a test order with made-up details.')}</p>` : ''}
       <p>${L('Nenne diese Nummer am Stand. Diese Seite aktualisiert sich von selbst, du findest sie jederzeit über denselben Link.', 'Give this number at the stall. This page updates itself, and you can return to it with the same link at any time.')}</p>
@@ -155,19 +169,25 @@ export function baueBestellung(k) {
       <ul class="auftraege">${d.teile.map(teil).join('')}</ul>
       ${d.teile.length > 1 && cent !== null ? `<p class="gesamt"><b>${L('Zusammen', 'Total')}: ${euro(cent)}</b><br>${L('Du zahlst an jedem Stand einzeln.', 'You pay at each stall separately.')}</p>` : ''}
       <p class="klein">${L('Du möchtest etwas ändern oder kannst nicht kommen? Sag bitte direkt am Stand Bescheid.', 'Want to change something or cannot make it? Please tell the stall directly.')}</p>
-      <h2>${L('Bescheid bekommen', 'Get notified')}</h2><p>${L('Wir melden uns, wenn ein Stand annimmt, dein Essen fertig ist oder es ein Problem gibt.', 'We will let you know when a stall accepts, your food is ready or there is a problem.')}</p>
-      <p class="meldung" role="status"></p>${telegram()}${browser()}${mail()}`;
-    const neu = ort().querySelector('#kaeufer-mail input');
-    if (neu && tippt) { neu.value = tippt.wert; if (tippt.aktiv) neu.focus(); }
-    ort().querySelector('#kaeufer-mail')?.addEventListener('submit', (e) => tue(async () => {
-      const r = await rufe('kaeufer_mail', { p_code: code, p_mail: new FormData(e.target).get('mail').trim(), p_sprache: sprache });
-      return r === 'ok' ? L('Die E-Mail ist unterwegs', 'The email is on its way') : r === 'falsch' ? L('Bitte prüfe die Adresse', 'Please check the address')
-        : r === 'schon' ? L('Die E-Mail wurde schon angefordert', 'The email was already requested') : L('Heute können wir keine weiteren E-Mails schicken', 'We cannot send any more emails today');
-    }));
+      <h2>${L('Bescheid bekommen', 'Get notified')}</h2><p>${L('Freiwillig: wenn ein Stand annimmt, dein Essen fertig ist oder es ein Problem gibt.', 'Optional: when a stall accepts, your food is ready or there is a problem.')}</p>
+      <ul class="wege">${wege().map(zeile).join('')}</ul><p class="meldung" role="status"></p>`;
   }
 
+  // Hat es geklappt, geht das Fenster zu. Sonst bleibt es mit der Meldung offen.
   async function tue(was) {
-    try { const t = await was(); await auffrischen(false); if (ort()) { const z = ort().querySelector('.stand-zeit')?.textContent; male(); if (z) ort().querySelector('.stand-zeit').textContent = z; melde(t ?? ''); } } catch { melde(L('Das hat nicht geklappt. Bitte noch einmal versuchen.', 'That did not work. Please try again.')); }
+    const f = fenster(), weg = f?.open ? f.dataset.weg : null;
+    const knoepfe = weg ? [...f.querySelectorAll('.knopf')] : [];
+    for (const b of knoepfe) b.disabled = true;
+    try {
+      const t = await was();
+      await auffrischen(false);
+      if (weg && f.open) {
+        const w = wege().find((x) => x.id === weg);
+        if (w?.an || w?.fertig) f.close(); else if (weg === 'telegram' && link) oeffneFenster(weg);
+      }
+      if (ort()) { const z = ort().querySelector('.stand-zeit')?.textContent; male(); if (z) ort().querySelector('.stand-zeit').textContent = z; melde(t ?? ''); }
+    } catch { melde(L('Das hat nicht geklappt. Bitte noch einmal versuchen.', 'That did not work. Please try again.')); }
+    for (const b of knoepfe) b.disabled = false;
   }
   async function einschalten() {
     if (await Notification.requestPermission() !== 'granted') return L('Dein Browser erlaubt keine Mitteilungen. Du kannst das in seinen Einstellungen ändern.', 'Your browser does not allow notifications. You can change this in its settings.');
@@ -186,6 +206,8 @@ export function baueBestellung(k) {
   const aktionen = {
     'bestellung-kalender': kalender,
     'bestellung-teilen': () => k.teile(L('Meine Bestellung', 'My order'), `${L('Bestellung Nr.', 'Order no.')} ${d.nummer}`, k.adresse(`#/bestellung/${code}`)),
+    weg: ({ weg }) => oeffneFenster(weg),
+    'weg-zu': () => fenster().close(),
     'kaeufer-tg': () => tue(async () => { link = await rufe('kaeufer_telegram', { p_code: code }); if (!link) return L('Bitte in 15 Minuten noch einmal versuchen', 'Please try again in 15 minutes'); }),
     'kaeufer-tg-aus': () => tue(async () => { await rufe('kaeufer_aus', { p_code: code, p_kanal: 'telegram' }); return L('Telegram ist aus', 'Telegram is off'); }),
     'kaeufer-push': () => tue(einschalten),
