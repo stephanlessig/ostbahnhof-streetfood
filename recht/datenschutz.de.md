@@ -6,6 +6,7 @@ Stand: {{DATUM}}
 
 - Diese Website nutzt keine Analyse- oder Werbedienste und braucht kein Benutzerkonto.
 - Favoriten und Merkzettel bleiben in deinem Browser.
+- Büro-Runden verschlüsselt dein Browser, bevor sie gespeichert werden. Wir können sie nicht lesen.
 - Karten von Google Maps oder OpenStreetMap laden erst, wenn du zustimmst.
 
 ## 1. Verantwortlicher
@@ -23,9 +24,17 @@ Dabei können Daten in die USA gelangen. GitHub nimmt nach eigenen Angaben am EU
 
 Schriften und Programmbibliotheken dieser Website liegen auf demselben Speicherplatz. Dafür werden keine weiteren Anbieter kontaktiert.
 
-## 3. Speicherung in deinem Browser
+## 3. Datenbank (Supabase)
 
-Die Website speichert folgende Angaben im lokalen Speicher deines Browsers (Local Storage). Sie werden nicht an uns übertragen.
+Für aktuelle Angaben der Stände, Büro-Runden, den Stand-Zugang und den Kartenzähler nutzen wir eine Datenbank von Supabase Pte. Ltd., Singapur, unserem Auftragsverarbeiter (Art. 28 DSGVO). Der Serverstandort ist Irland.
+
+Beim Öffnen der Website fragt dein Browser dort die aktuellen Angaben der Stände ab, zum Beispiel geänderte Preise oder „heute geschlossen“. Dabei können in den technischen Protokollen von Supabase IP-Adresse, ungefährer Standort und Browserangaben stehen. Wir können sie dort bis zu einem Tag lang einsehen.
+
+Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, aktuelle Angaben zu zeigen und die Funktionen der Website sicher bereitzustellen. Soweit Supabase Daten in Singapur oder den USA verarbeitet, gelten dafür die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Mehr dazu in der [Datenschutzerklärung von Supabase](https://supabase.com/privacy).
+
+## 4. Speicherung in deinem Browser
+
+Die Website speichert folgende Angaben im lokalen Speicher deines Browsers (Local Storage). Favoriten, Merkzettel, Sprache und Kartendienst werden nicht an uns übertragen.
 
 | Eintrag | Inhalt | Wann |
 | --- | --- | --- |
@@ -33,11 +42,17 @@ Die Website speichert folgende Angaben im lokalen Speicher deines Browsers (Loca
 | osf-zettel | Gerichte und Mengen auf dem Merkzettel | wenn du ein Gericht hinzufügst |
 | osf-karte | gewählter Kartendienst | wenn du eine Karte lädst |
 | osf-sprache | gewählte Sprache | wenn du die Sprache umschaltest |
+| osf-runden | deine Büro-Runden samt Zugangsschlüssel | wenn du eine Runde startest oder daran teilnimmst |
+| osf-name | dein Name oder Kürzel in der Runde | wenn du ihn in einer Runde angibst |
+| osf-stand | Zugangscode eines Standes | wenn du dich als Stand anmeldest |
+| osf-live | letzte Angaben der Stände | beim Öffnen der Website |
 | osf-passwort | Zugangspasswort | nur wenn du „Auf diesem Gerät merken“ wählst |
 
-Die Einträge bleiben, bis du sie auf der Website entfernst oder die Websitedaten im Browser löschst. Die Speicherung ist unbedingt erforderlich, um die von dir gewünschte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG).
+Damit die Website auch ohne Netz funktioniert, legt sie außerdem die Seite selbst, die Speisekarten und angesehene Fotos im Zwischenspeicher deines Browsers ab (Service Worker und Cache Storage).
 
-## 4. Karten
+Alle Einträge bleiben, bis du sie auf der Website entfernst oder die Websitedaten im Browser löschst. Die Speicherung ist unbedingt erforderlich, um die von dir gewünschte Funktion bereitzustellen (§ 25 Abs. 2 Nr. 2 TDDDG).
+
+## 5. Karten
 
 Karten laden erst, wenn du auf der Kartenseite einen Dienst auswählst. Rechtsgrundlage ist deine Einwilligung (Art. 6 Abs. 1 lit. a DSGVO, § 25 Abs. 1 TDDDG). Deine Auswahl gilt auch für spätere Besuche. Du kannst sie jederzeit mit Wirkung für die Zukunft widerrufen: Wähle unter der Karte „Karte nicht mehr laden“. Die Übersicht der Stände kannst du auch ohne Karte nutzen.
 
@@ -55,19 +70,37 @@ Ist Google Maps nicht verfügbar oder unser Tageskontingent verbraucht, erschein
 
 ### Zähler für Google Maps
 
-Bevor eine Google-Karte lädt, fragt dein Browser bei unserer Datenbank ab, ob das Tageskontingent reicht. In der Datenbank steht nur, wie viele Karten an einem Tag geladen wurden, keine Angabe zu einzelnen Personen. Die Datenbank betreibt Supabase Pte. Ltd., Singapur, als unser Auftragsverarbeiter (Art. 28 DSGVO), der Serverstandort ist Irland. In den technischen Protokollen von Supabase können IP-Adresse, ungefährer Standort und Browserangaben stehen. Wir können sie dort bis zu einem Tag lang einsehen.
+Bevor eine Google-Karte lädt, fragt dein Browser bei unserer Datenbank ab, ob das Tageskontingent reicht. In der Datenbank steht nur, wie viele Karten an einem Tag geladen wurden, keine Angabe zu einzelnen Personen. Auch bei dieser Abfrage entstehen die technischen Protokolle aus Abschnitt 3.
 
-Rechtsgrundlage ist deine Einwilligung zum Laden der Google-Karte. Soweit Supabase Daten in Singapur oder den USA verarbeitet, gelten dafür die Standardvertragsklauseln der EU-Kommission (Art. 46 Abs. 2 lit. c DSGVO). Mehr dazu in der [Datenschutzerklärung von Supabase](https://supabase.com/privacy).
+Rechtsgrundlage ist deine Einwilligung zum Laden der Google-Karte.
 
-## 5. Links zu anderen Anbietern
+## 6. Büro-Runde
+
+Mit einer Büro-Runde sammelt ihr Gerichte für eine gemeinsame Bestellung. Dafür speichern wir Titel und Uhrzeit der Runde sowie Name oder Kürzel und gewählte Gerichte der Teilnehmenden. Ein Kürzel genügt.
+
+Dein Browser verschlüsselt diese Angaben, bevor er sie an die Datenbank sendet. Der Schlüssel steht nur im geteilten Link hinter dem Zeichen # und wird nicht an den Server übertragen. Wir können die Inhalte deshalb nicht lesen. **Wer den Link hat, sieht alle Angaben der Runde.** Teile ihn nur mit Personen, die mitbestellen sollen.
+
+Die Runde wird drei Tage nach dem Start gelöscht, spätestens eine Stunde danach. Wer die Runde gestartet hat, kann sie früher löschen. Teilnehmende können ihren Eintrag bis zum Bestellschluss selbst löschen. Danach hilft die Person, die die Runde gestartet hat.
+
+Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, die von euch gewünschte gemeinsame Bestellliste bereitzustellen.
+
+## 7. Zugang für Stände
+
+Stände können sich mit einem Zugangscode anmelden und Preise, Tagesgericht, ausverkaufte Gerichte, „heute geschlossen“ und einen Hinweis ändern. Wir speichern den Zugangscode nur als Prüfwert (Hash) sowie die Angaben mit dem Zeitpunkt der Änderung. Die Angaben sind öffentlich auf der Website sichtbar.
+
+Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, dass Stände ihre Angaben selbst aktuell halten können. Wir löschen Zugang und Angaben, wenn der Stand nicht mehr auf der Website geführt wird oder der Betreiber es wünscht.
+
+## 8. Links zu anderen Anbietern
 
 Diese Website verlinkt auf andere Angebote, etwa Google Maps für die Route, Instagram, TikTok, Facebook, Lieferdienste und die Websites der Stände. Erst wenn du einen Link anklickst, erhält der jeweilige Anbieter Daten von dir. Dann gilt dessen Datenschutzerklärung.
 
-## 6. Kontakt per E-Mail oder Telefon
+## 9. Kontakt per E-Mail oder Telefon
+
+„Preis stimmt nicht?“ öffnet nur dein E-Mail-Programm. Die Website überträgt dabei nichts. Erst wenn du die E-Mail abschickst, erhalten wir deine Angaben.
 
 Wenn du uns schreibst oder anrufst, verarbeiten wir deine Angaben, um dein Anliegen zu bearbeiten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO, unser berechtigtes Interesse ist die Beantwortung. Betrifft deine Anfrage einen Vertrag, gilt Art. 6 Abs. 1 lit. b DSGVO. E-Mails erreichen uns über unseren Domain- und E-Mail-Anbieter und werden an ein Postfach bei Google (Gmail) weitergeleitet. Dabei können Daten in die USA gelangen, Google ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert. Wir löschen die Angaben, sobald das Anliegen erledigt ist und keine gesetzlichen Aufbewahrungspflichten bestehen.
 
-## 7. Angaben zu den Ständen und ihren Betreibern
+## 10. Angaben zu den Ständen und ihren Betreibern
 
 Wir veröffentlichen zu den Ständen Name, Lage, Speisekarte, Preise, Öffnungszeiten, geschäftliche Kontaktdaten und, soweit bekannt, den Betrieb. Bei Einzelunternehmen können das personenbezogene Daten sein.
 
@@ -77,7 +110,7 @@ Wir veröffentlichen zu den Ständen Name, Lage, Speisekarte, Preise, Öffnungsz
 - Empfänger: alle Besucher der Website, weltweit.
 - Dauer: solange der Stand auf der Website geführt wird. Auf Wunsch des Betreibers berichtigen oder entfernen wir Angaben, eine E-Mail genügt.
 
-## 8. Deine Rechte
+## 11. Deine Rechte
 
 Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschung (Art. 17), Einschränkung der Verarbeitung (Art. 18) und Datenübertragbarkeit (Art. 20). Eine Einwilligung kannst du jederzeit widerrufen (Art. 7 Abs. 3). Die Verarbeitung bis zum Widerruf bleibt rechtmäßig. Eine E-Mail an {{EMAIL}} genügt.
 
@@ -85,6 +118,6 @@ Du hast das Recht auf Auskunft (Art. 15 DSGVO), Berichtigung (Art. 16), Löschun
 
 Du kannst dich außerdem bei einer Datenschutz-Aufsichtsbehörde beschweren (Art. 77 DSGVO), zum Beispiel bei der Berliner Beauftragten für Datenschutz und Informationsfreiheit, Alt-Moabit 59-61, 10555 Berlin, [mailbox@datenschutz-berlin.de](mailto:mailbox@datenschutz-berlin.de), [www.datenschutz-berlin.de](https://www.datenschutz-berlin.de/).
 
-## 9. Weitere Hinweise
+## 12. Weitere Hinweise
 
 Du bist nicht verpflichtet, uns Daten bereitzustellen. Ohne die technisch notwendigen Daten aus Abschnitt 2 lässt sich die Website aber nicht aufrufen. Eine automatisierte Entscheidungsfindung oder Profilbildung durch uns findet nicht statt. Ändert sich die Website, passen wir diese Erklärung an.

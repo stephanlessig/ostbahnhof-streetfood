@@ -1,0 +1,16 @@
+{
+  "name": "Ostbahnhof Streetfood",
+  "short_name": "Streetfood",
+  "description": "Stände, Speisekarten und Preise am Berliner Ostbahnhof",
+  "lang": "de",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#7cc8ee",
+  "theme_color": "#2b1512",
+  "icons": [
+    { "src": "logo/symbol-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "logo/symbol-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "logo/symbol-maske.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

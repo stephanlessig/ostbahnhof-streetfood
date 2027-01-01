@@ -1,5 +1,9 @@
 import { schluesselAus, saltAus, entschluesseln } from './krypto.js';
-import { baueModell, berlinJetzt, entpacke, lageplan, oeffnung, packe, suche, TAGE, tagname, zettel, zettelKey } from './modell.js';
+import { baueModell, berlinJetzt, entpacke, lageplan, oeffnung, packe, suche, TAGE, tagname, vorschlaege, zettel, zettelKey } from './modell.js';
+import { demo, demoEnglisch, DEMO_ID } from './demo.js';
+import { baueRunden } from './runden.js';
+import { rufe } from './server.js';
+import { baueZugang } from './zugang.js';
 import { datum, euro, flaggen, L, setzeSprache, sprache } from './sprache.js';
 import { farbe, szene, zeichnung } from './bilder.js';
 import { googleMoeglich, markiere, vergissKarte, zeigeKarte } from './karte.js';
@@ -25,6 +29,9 @@ const ICONS = {
   telefon: '<path d="M5 4h4l1.500 5-2.500 1.500a12 12 0 0 0 5.500 5.500L15 13.500l5 1.500v4a1.500 1.500 0 0 1-1.500 1.500A15 15 0 0 1 3.500 5.500 1.500 1.500 0 0 1 5 4z"/>',
   weg: '<path d="M12 3l9 9-9 9-9-9zM9 14v-3h6M13 8.500l2.500 2.500-2.500 2.500"/>',
   teilen: '<path d="M12 15V4M8 7.500L12 3.500l4 4M5 12v8h14v-8"/>',
+  runde: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9.500" r="2.500"/><path d="M2.500 19.500c0-3.500 2.500-5.500 5.500-5.500s5.500 2 5.500 5.500M15 14.700c3.300-.8 6.500 1 6.500 4.800"/>',
+  frage: '<path d="M12 3a7.500 7.500 0 0 1 4.500 13.500c-.8.600-1 1.300-1 2.500h-7c0-1.200-.2-1.900-1-2.500A7.500 7.500 0 0 1 12 3zM9.500 22h5"/>',
+  stift: '<path d="M4 20l1-4.500L16 4.500l3.500 3.500L8.500 19zM13.500 7l3.500 3.500"/>',
   zufall: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.500 8.500h0M15.500 8.500h0M12 12h0M8.500 15.500h0M15.500 15.500h0"/>',
 };
 const icon = (n) => `<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]}</svg>`;
@@ -55,8 +62,38 @@ async function oeffne(passwort) {
   const klartext = await entschluesseln(k, datei);
   schluessel = k;
   roh = JSON.parse(new TextDecoder().decode(klartext));
-  modell = baueModell(roh);
+  baue();
 }
+
+/* Angaben der Stände aus dem Stand-Zugang */
+
+// Auf dem Gerät gespeichert werden sie nur, wenn „Ohne Netz nutzen“ eingeschaltet ist.
+let live = speicher.lies('live', {});
+const merkeLive = () => speicher.setze('live', speicher.lies('offline') ? live : null);
+let liveVon = 0;
+function baue() {
+  modell = baueModell(roh, live);
+  [modell.demo] = baueModell({ ...roh, staende: [demo], en: demoEnglisch }, live).staende;
+}
+const standVon = (id) => id === DEMO_ID ? modell.demo : modell.staende.find((s) => s.id === id);
+function setzeLive(id, wert) {
+  if (wert) live[id] = wert; else delete live[id];
+  merkeLive();
+  baue();
+}
+async function holeLive() {
+  if (!roh?.zugang || Date.now() - liveVon < 120_000) return;
+  liveVon = Date.now();
+  let neu;
+  try { neu = await rufe('live', { p_seite: roh.zugang.seite }); } catch { return; }
+  if (!neu || typeof neu !== 'object' || JSON.stringify(neu) === JSON.stringify(live)) return;
+  live = neu;
+  merkeLive();
+  baue();
+  // Nur Seiten neu zeichnen, auf denen dabei nichts Eingegebenes und keine Karte verloren geht.
+  if (!/^#\/(karte|zugang|runde|heute)/.test(location.hash) && !document.activeElement?.matches('input')) { const y = scrollY; zeige(); scrollTo(0, y); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) holeLive(); });
 
 function setzeTageszeit() {
   const { minute } = berlinJetzt();
@@ -85,7 +122,7 @@ wahl.addEventListener('click', (e) => {
   sprich(neu);
   wahl.querySelector(`[data-sprache=${neu}]`).focus();
   if (!modell) return;
-  modell = baueModell(roh);
+  baue();
   const y = scrollY;
   zeige();
   scrollTo(0, y);
@@ -103,6 +140,7 @@ tor.addEventListener('submit', async (e) => {
     await oeffne(feld.value);
     speicher.setze('passwort', document.getElementById('merken').checked ? feld.value : null);
     zeige();
+    holeLive();
   } catch (err) {
     fehler.textContent = err.name === 'OperationError'
       ? L('Das Passwort stimmt nicht.', 'That password is not correct.')
@@ -139,12 +177,12 @@ const zaehler = (key, name) => anzahl(key)
 const NAV = () => [['', 'stand', L('Stände', 'Stalls')], ['gerichte', 'gericht', L('Gerichte', 'Dishes')], ['karte', 'karte', L('Karte', 'Map')], ['zettel', 'zettel', L('Merkzettel', 'Shortlist')]];
 const zettelAnzahl = () => zettel(modell, eintraege).anzahl;
 const nav = (jetzt) => `<nav class="nav" aria-label="${L('Hauptmenü', 'Main menu')}"><div class="breite">${NAV().map(([ziel, i, text]) =>
-  `<a href="#/${ziel}" ${jetzt === ziel ? 'aria-current="page"' : ''}>${icon(i)}<span>${text}</span>${ziel === 'zettel' ? `<b class="marke" ${zettelAnzahl() ? '' : 'hidden'}>${zettelAnzahl()}</b>` : ''}</a>`).join('')}</div></nav>`;
+  `<a href="#/${ziel}" ${jetzt === ziel ? 'aria-current="page"' : ''}>${icon(i)}<span>${text}</span>${ziel === 'zettel' ? `<b class="marke" ${zettelAnzahl() ? '' : 'hidden'}>${zettelAnzahl()}</b>` : ''}</a>`).join('')}</div></nav>${runden.leiste()}`;
 
 const chip = (id, text, an) => `<label class="chip"><input type="checkbox" id="${id}" ${an ? 'checked' : ''}><span>${text}</span></label>`;
 
 const fuss = () => `<footer><div class="breite"><p>${L(`Daten vom ${esc(datum(modell.stand))}, noch nicht mit den Ständen abgestimmt. Alle Angaben ohne Gewähr.`, `Data from ${esc(datum(modell.stand))}, not yet confirmed with the stalls. No guarantee of accuracy.`)}</p>
-  <p><a href="#/bilder">${L('Bildnachweise', 'Photo credits')}</a> <button type="button" data-tun="sperren">${L('Seite sperren', 'Lock site')}</button></p></div></footer>`;
+  <p><a href="#/zugang">${L('Für Stände', 'For stalls')}</a> <a href="#/bilder">${L('Bildnachweise', 'Photo credits')}</a> <a href="#/app">${L('App fürs Handy', 'Phone app')}</a> <button type="button" data-tun="sperren">${L('Seite sperren', 'Lock site')}</button></p></div></footer>`;
 
 let hinweisUhr;
 function hinweis(text) {
@@ -169,7 +207,7 @@ function kachel({ stand: s, gerichte }) {
   const n = s.kategorien.reduce((x, k) => x + k.gerichte.length, 0);
   return `<li class="kachel${s.zuPruefen ? ' fraglich' : ''}">
     <a href="#/stand/${esc(s.id)}">${bild(s)}
-      <div class="text">${statusText(s)}<h3>${esc(s.anzeigename)}</h3><p>${esc(s.kueche)}${n ? `, ${n} ${n === 1 ? L('Gericht', 'dish') : L('Gerichte', 'dishes')}` : ''}</p>
+      <div class="text">${statusText(s)}<h3>${esc(s.anzeigename)}</h3><p>${esc(s.kueche)}${n ? `, ${n} ${n === 1 ? L('Gericht', 'dish') : L('Gerichte', 'dishes')}` : ''}</p>${s.live?.tagesgericht && !s.live.zu ? `<p class="tagesgericht">${L('Heute', 'Today')}: ${esc(s.live.tagesgericht.name)}${s.live.tagesgericht.cent == null ? '' : `, ${euro(s.live.tagesgericht.cent)}`}</p>` : ''}
       ${gerichte.length ? `<ul class="treffer">${gerichte.slice(0, 3).map((g) => `<li>${esc(g.name)} <b>${preisText(g)}</b></li>`).join('')}${gerichte.length > 3 ? `<li>${L('und', 'and')} ${gerichte.length - 3} ${L('weitere', 'more')}</li>` : ''}</ul>` : ''}</div></a>
     ${herz(s)}</li>`;
 }
@@ -196,6 +234,8 @@ function uebersicht() {
       <p>${da.length} ${L('Stände', 'stalls')}, ${offen ? L(`${offen} davon jetzt geöffnet`, `${offen} open now`) : L('gerade alle geschlossen', 'all closed right now')}</p></div></header>
     ${nav('')}
     <main class="breite">
+      <div class="einstieg"><a href="#/heute">${icon('frage')}<span><b>${L('Was esse ich heute?', 'What should I eat today?')}</b>${L('Drei Fragen, drei Vorschläge', 'Three questions, three suggestions')}</span></a>
+        <a href="#/runde">${icon('runde')}<span><b>${L('Büro-Runde', 'Office round')}</b>${L('Gemeinsam aussuchen, eine Liste', 'Pick together, get one list')}</span></a></div>
       <form class="filter" role="search">
         <input type="search" id="suche" aria-label="${L('Stand oder Gericht suchen', 'Search stalls or dishes')}" placeholder="${L('Worauf hast du Lust?', 'What are you in the mood for?')}" value="${esc(filter.text)}">
         ${chip('offen', L('Jetzt geöffnet', 'Open now'), filter.offen)}${chip('liefert', L('Mit Lieferdienst', 'Delivery available'), filter.liefert)}${chip('favoriten', L('Favoriten', 'Favourites'), filter.favoriten)}
@@ -226,10 +266,11 @@ function gerichteListe() {
   return treffer.filter(({ g, s }) => passt(g, s)).sort((a, b) => Math.min(...a.g.preise.map((p) => p.cent)) - Math.min(...b.g.preise.map((p) => p.cent)));
 }
 
+const ausverkauft = (g) => g.aus ? ` <em class="aus">${L('heute ausverkauft', 'sold out today')}</em>` : '';
 const kost = (g) => g.ernaehrung === 'vegan' ? 'vegan' : L('vegetarisch', 'vegetarian');
 
 const gerichtZeile = ({ g, s }) => `<li><a href="#/stand/${esc(s.id)}/${esc(g.id)}"><span class="punkt" style="background:${farbe(s.motiv)}">${zeichnung(s.motiv)}</span>
-  <span class="was">${esc(g.name)}${g.ernaehrung ? ` <em>${kost(g)}</em>` : ''}<small>${esc(s.anzeigename)}</small></span></a>
+  <span class="was">${esc(g.name)}${g.ernaehrung ? ` <em>${kost(g)}</em>` : ''}${ausverkauft(g)}<small>${esc(s.anzeigename)}</small></span></a>
   <b class="preis">${preisText(g)}</b>${zaehler(zettelKey(g, g.preise[0]), g.name)}</li>`;
 
 function gerichteErgebnis() {
@@ -268,12 +309,43 @@ function gerichteSeite() {
 }
 
 function zufall() {
-  const alle = gerichteListe();
+  const alle = gerichteListe().filter(({ g }) => !g.aus);
   if (!alle.length) return;
   const { g, s } = alle[Math.floor(Math.random() * alle.length)];
   app.querySelector('#zufall').innerHTML = `<div class="tipp" style="background:${farbe(s.motiv)}">${zeichnung(s.motiv)}
     <div><h2>${esc(g.name)}</h2><p>${esc(s.anzeigename)}, ${preisText(g)}</p>${statusText(s)}
     <p><a class="knopf" href="#/stand/${esc(s.id)}/${esc(g.id)}">${L('Zum Stand', 'Go to stall')}</a></p></div></div>`;
+}
+
+/* Was esse ich heute? */
+
+const antworten = { hunger: 1, schaerfe: 1, budget: 0 };
+const FRAGEN = () => [
+  ['hunger', L('Wie groß ist der Hunger?', 'How hungry are you?'), [[0, L('Kleiner Snack', 'Just a snack')], [1, L('Normal', 'Normal')], [2, L('Riesig', 'Starving')]]],
+  ['schaerfe', L('Wie scharf darf es sein?', 'How spicy?'), [[0, L('Mild', 'Mild')], [1, L('Würzig', 'Some spice')], [2, L('Richtig scharf', 'Really hot')]]],
+  ['budget', L('Was darf es kosten?', 'What is your budget?'), [[700, L('bis 7 €', 'up to €7')], [1000, L('bis 10 €', 'up to €10')], [1300, L('bis 13 €', 'up to €13')], [0, L('Egal', 'Any')]]],
+];
+
+function heuteSeite() {
+  app.innerHTML = `${kopf(L('Was esse ich heute?', 'What should I eat today?'), L('Drei Fragen, drei Vorschläge', 'Three questions, three suggestions'))}${nav('gerichte')}
+    <main class="breite schmal"><form class="fragen">${FRAGEN().map(([name, frage, wahl]) => `<fieldset><legend>${frage}</legend>${wahl.map(([w, t]) => `<label class="chip"><input type="radio" name="${name}" value="${w}" ${antworten[name] === w ? 'checked' : ''}><span>${t}</span></label>`).join('')}</fieldset>`).join('')}
+      <button class="knopf">${icon('zufall')}${L('Vorschläge zeigen', 'Show suggestions')}</button></form>
+      <div id="heute" aria-live="polite"></div></main>${fuss()}`;
+  app.querySelector('.fragen').addEventListener('submit', (e) => {
+    for (const [n, w] of new FormData(e.target)) antworten[n] = Number(w);
+    heuteErgebnis();
+    app.querySelector('#heute').scrollIntoView({ block: 'start' });
+  });
+}
+
+function heuteErgebnis() {
+  const treffer = vorschlaege(modell.staende.filter((s) => !s.zuPruefen && !s.live?.zu), antworten, (s) => statusVon(s).art === 'offen');
+  app.querySelector('#heute').innerHTML = treffer.length ? `<h2>${L('Wie wäre es damit?', 'How about one of these?')}</h2>
+    ${treffer.map(({ g, s }) => `<div class="tipp" style="background:${farbe(s.motiv)}">${zeichnung(s.motiv)}<div><h3>${esc(g.name)}</h3>${original(g)}<p>${esc(s.anzeigename)}, ${preisText(g)}</p>${statusText(s)}
+      <p class="taten"><a class="knopf" href="#/stand/${esc(s.id)}/${esc(g.id)}">${L('Zum Stand', 'Go to stall')}</a>${zaehler(zettelKey(g, g.preise[0]), g.name)}</p></div></div>`).join('')}
+    <p><button type="button" class="knopf hell" data-tun="heute-nochmal">${L('Andere Vorschläge', 'Other suggestions')}</button></p>
+    <p class="klein">${L('Schärfe und Größe schätzen wir aus Name, Kategorie und Preis, denn auf den Karten steht beides selten. Im Zweifel und bei Allergien bitte am Stand fragen.', 'We estimate spiciness and size from the name, category and price, because menus rarely state them. If in doubt or if you have allergies, please ask at the stall.')}</p>`
+    : `<p class="leer">${L('Dafür finden wir nichts. Versuch es mit etwas mehr Budget.', 'Nothing fits. Try a slightly higher budget.')}</p>`;
 }
 
 const kopf = (titel, text) => `<header class="kopf"><div class="breite"><a class="heim" href="#/">Ostbahnhof Streetfood</a><h1>${titel}</h1><p>${text}</p></div></header>`;
@@ -367,11 +439,14 @@ async function baueKarte() {
 
 /* Merkzettel */
 
+const anrufen = (s) => s.kontakt.telefon ? `<a href="tel:${esc(s.kontakt.telefon.replace(/[^+\d]/g, ''))}">${L('Anrufen', 'Call')}</a>` : '<span></span>';
+const punkt = (s) => `<span class="punkt" style="background:${farbe(s.motiv)}">${zeichnung(s.motiv)}</span>`;
+
 function zettelAnsicht(z, fest) {
   return z.gruppen.map(({ stand: s, posten, summe }) => `<section class="bon">
     <h2><span class="punkt" style="background:${farbe(s.motiv)}">${zeichnung(s.motiv)}</span><a href="#/stand/${esc(s.id)}">${esc(s.anzeigename)}</a>${statusText(s)}</h2>
     <ul>${posten.map((p) => `<li><span class="was">${esc(p.gericht.name)}${p.variante ? `<small>${esc(p.variante)}</small>` : ''}${original(p.gericht)}</span><b class="preis">${p.cent == null ? L('offen', 'open') : euro(p.cent * p.anzahl)}</b>${fest ? `<b>${p.anzahl}×</b>` : zaehler(p.key, p.gericht.name)}</li>`).join('')}</ul>
-    <p class="summe">${s.kontakt.telefon ? `<a href="tel:${esc(s.kontakt.telefon.replace(/[^+\d]/g, ''))}">${L('Anrufen', 'Call')}</a>` : '<span></span>'}<b>${euro(summe)}</b></p></section>`).join('');
+    <p class="summe">${anrufen(s)}<b>${euro(summe)}</b></p></section>`).join('');
 }
 
 function zettelText(z) {
@@ -386,7 +461,7 @@ function zettelSeite(geteilt) {
   const inhalt = z.gruppen.length ? `<div class="bons">${zettelAnsicht(z, Boolean(fremd))}</div>
       <div class="gesamt"><p>${z.unvollstaendig ? L('Zusammen mindestens', 'Total at least') : L('Zusammen', 'Total')} <b>${euro(z.summe)}</b></p>
       <p class="taten">${fremd ? `<button type="button" class="knopf" data-tun="uebernehmen">${L('Zu meinem Merkzettel hinzufügen', 'Add to my shortlist')}</button>`
-        : `<button type="button" class="knopf" data-tun="zettel-teilen">${icon('teilen')}${L('Teilen', 'Share')}</button><button type="button" class="knopf hell" data-tun="zettel-leeren">${L('Leeren', 'Clear')}</button>`}</p>
+        : `<button type="button" class="knopf" data-tun="zettel-teilen">${icon('teilen')}${L('Teilen', 'Share')}</button><a class="knopf hell" href="#/runde">${icon('runde')}${L('Büro-Runde', 'Office round')}</a><button type="button" class="knopf hell" data-tun="zettel-leeren">${L('Leeren', 'Clear')}</button>`}</p>
       <p class="klein">${L('Das ist noch keine Bestellung. Die Preise sind Richtwerte, am Stand können andere gelten.', 'This is not an order yet. Prices are a guide, the stall may charge differently.')}</p></div>`
     : `<div class="leer gross">${zeichnung('topf')}<p>${fremd ? L('Dieser geteilte Merkzettel ist leer oder nicht lesbar.', 'This shared shortlist is empty or cannot be read.') : L('Sammle Gerichte von mehreren Ständen mit dem Plus. Hier siehst du dann, was es zusammen kostet.', 'Collect dishes from several stalls with the plus button. You will then see here what they cost together.')}</p><p><a class="knopf" href="#/gerichte">${L('Gerichte ansehen', 'Browse dishes')}</a></p></div>`;
   app.innerHTML = `${kopf(fremd ? L('Geteilter Merkzettel', 'Shared shortlist') : L('Merkzettel', 'Shortlist'), L('Gerichte von mehreren Ständen, zusammengerechnet', 'Dishes from several stalls, added up'))}${nav('zettel')}<main class="breite schmal">${inhalt}</main>${fuss()}`;
@@ -396,11 +471,19 @@ function zettelSeite(geteilt) {
 
 const original = (g) => g.original ? `<small lang="de">${esc(g.original)}</small>` : '';
 
-function gericht(g) {
+// Öffnet nur das Mailprogramm, verschickt wird nichts von selbst.
+function preisMail(s, g) {
+  const betreff = `${L('Preis prüfen', 'Check price')}: ${s.kurzname ?? s.name}, ${g.original ?? g.name}`;
+  const text = `${L('Stand', 'Stall')}: ${s.kurzname ?? s.name}\n${L('Gericht', 'Dish')}: ${g.original ?? g.name}\n${L('Auf der Website', 'On the website')}: ${g.preise.map((p) => `${p.variante ? `${p.variante} ` : ''}${euro(p.cent)}`).join(', ') || L('kein Preis', 'no price')}\n${L('Richtiger Preis', 'Correct price')}: \n${L('Gesehen am', 'Seen on')}: `;
+  return `mailto:${roh.zugang.mail}?subject=${encodeURIComponent(betreff)}&body=${encodeURIComponent(text)}`;
+}
+
+function gericht(g, s) {
   const preise = g.preise.length ? g.preise : [null];
   return `<li id="${esc(g.id)}">${g.foto ? foto(g.foto, altText(g.foto, g.name)) : ''}
-    <div class="was">${esc(g.name)}${g.ernaehrung ? ` <em>${kost(g)}</em>` : ''}${original(g)}${g.hinweis ? `<small>${esc(g.hinweis)}</small>` : ''}${g.foto?.nachweis ? `<small><a href="#/bilder">${g.foto.nachweis.symbolbild ? L('Symbolbild', 'Sample photo') : L('Bildnachweis', 'Photo credit')}</a></small>` : ''}</div>
-    <div class="preise">${preise.map((p) => `<div>${p?.name ? `<small>${esc(p.name)}</small>` : ''}<b class="preis">${p ? `${g.ab ? L('ab ', 'from ') : ''}${euro(p.cent)}${g.unsicher ? `<small>${L('unsicher', 'uncertain')}</small>` : ''}` : `<small>${L('Preis offen', 'no price')}</small>`}</b>${zaehler(zettelKey(g, p), g.name + (p?.name ? ` ${p.name}` : ''))}</div>`).join('')}</div></li>`;
+    <div class="was">${esc(g.name)}${g.ernaehrung ? ` <em>${kost(g)}</em>` : ''}${ausverkauft(g)}${original(g)}${g.hinweis ? `<small>${esc(g.hinweis)}</small>` : ''}${g.foto?.nachweis ? `<small><a href="#/bilder">${g.foto.nachweis.symbolbild ? L('Symbolbild', 'Sample photo') : L('Bildnachweis', 'Photo credit')}</a></small>` : ''}</div>
+    <div class="preise">${preise.map((p) => `<div>${p?.name ? `<small>${esc(p.name)}</small>` : ''}<b class="preis">${p ? `${g.ab ? L('ab ', 'from ') : ''}${euro(p.cent)}${g.unsicher ? `<small>${L('unsicher', 'uncertain')}</small>` : ''}` : `<small>${L('Preis offen', 'no price')}</small>`}</b>${zaehler(zettelKey(g, p), g.name + (p?.name ? ` ${p.name}` : ''))}</div>`).join('')}</div>
+    ${roh.zugang?.mail && s.id !== DEMO_ID ? `<a class="falsch" href="${esc(preisMail(s, g))}" title="${L('Preis stimmt nicht?', 'Wrong price?')}" aria-label="${esc(L(`Preis stimmt nicht? ${g.name}`, `Wrong price? ${g.name}`))}">${icon('stift')}</a>` : ''}</li>`;
 }
 
 function nachweis({ nachweis: n }) {
@@ -445,6 +528,13 @@ function zeiten(s) {
     ${s.oeffnungszeiten_hinweis ? `<p class="klein">${esc(datum(s.oeffnungszeiten_hinweis))}</p>` : ''}`;
 }
 
+function heuteKasten(s) {
+  const h = s.live;
+  if (!h || !(h.zu || h.hinweis || h.tagesgericht)) return '';
+  return `<div class="heutekasten"><h2>${L('Heute', 'Today')}</h2>${h.zu ? `<p>${L('Der Stand hat heute geschlossen.', 'The stall is closed today.')}</p>` : ''}
+    ${h.tagesgericht ? `<p>${L('Tagesgericht', 'Dish of the day')}: <b>${esc(h.tagesgericht.name)}</b>${h.tagesgericht.cent == null ? '' : `, <b class="preis">${euro(h.tagesgericht.cent)}</b>`}</p>` : ''}${h.hinweis ? `<p>${esc(h.hinweis)}</p>` : ''}</div>`;
+}
+
 function standSeite(s, ziel) {
   const sk = s.speisekarte;
   const hatPreise = s.kategorien.some((k) => k.gerichte.some((g) => g.preise.length));
@@ -458,17 +548,17 @@ function standSeite(s, ziel) {
     </div></header>${nav(null)}
     <main class="breite stand">
       <section>
-        <p class="vorspann">${esc(s.beschreibung)}</p>
+        ${heuteKasten(s)}<p class="vorspann">${esc(s.beschreibung)}</p>
         ${s.zuPruefen ? `<p class="achtung">${s.vermutlichWeg ? L('Dieser Stand ist vermutlich nicht mehr vor Ort.', 'This stall is probably no longer there.') : L('Es ist nicht geklärt, ob dieser Stand noch da ist oder zum Markt gehört.', 'It is not clear whether this stall is still there or belongs to the market.')}</p>` : ''}
         ${s.bilder.length > 1 ? `<div class="bilder">${s.bilder.slice(1).map((f) => `<figure>${foto(f, altText(f, `${L('Foto von', 'Photo of')} ${s.anzeigename}`))}<figcaption>${nachweis(f)}</figcaption></figure>`).join('')}</div>` : ''}
         <h2>${L('Speisekarte', 'Menu')}</h2>
         ${s.kategorien.length ? `<p class="klein">${hatPreise
-          ? `${esc(sk.preisart ?? L('Preise', 'Prices'))} (${L('Preisstand', 'as of')}: ${esc(datum(sk.stand_der_preise))})` : L('Zu diesen Gerichten sind keine Preise bekannt.', 'No prices are known for these dishes.')}</p>
-          <div class="speisen">${s.kategorien.map((k) => `<section><h3>${esc(k.name)}</h3><ul>${k.gerichte.map(gericht).join('')}</ul></section>`).join('')}</div>`
+          ? `${esc(sk.preisart ?? L('Preise', 'Prices'))} (${L('Preisstand', 'as of')}: ${esc(datum(sk.stand_der_preise))})${s.live?.preise ? `. ${L('Teils vom Stand selbst aktualisiert, zuletzt am', 'Partly updated by the stall, last on')} ${esc(datum(s.live.geaendert.slice(0, 10)))}` : ''}${roh.zugang?.mail && s.id !== DEMO_ID ? `<br><span class="falsch">${icon('stift')}</span> ${L('Preis stimmt nicht? Tippe auf den Stift und schreib uns.', 'Wrong price? Tap the pencil and tell us.')}` : ''}` : L('Zu diesen Gerichten sind keine Preise bekannt.', 'No prices are known for these dishes.')}</p>
+          <div class="speisen">${s.kategorien.map((k) => `<section><h3>${esc(k.name)}</h3><ul>${k.gerichte.map((g) => gericht(g, s)).join('')}</ul></section>`).join('')}</div>`
           : `<p>${L('Für diesen Stand liegt noch keine Speisekarte vor.', 'There is no menu for this stall yet.')}</p>`}
       </section>
       <aside><h2>${L('Öffnungszeiten', 'Opening hours')}</h2>${zeiten(s)}<h2>${L('Kontakt', 'Contact')}</h2>${kontakt(s)}</aside>
-      <details class="intern"><summary>${L('Interne Notizen zu diesem Stand', 'Internal notes on this stall')}</summary>
+      ${s.id === DEMO_ID ? '' : `<details class="intern"><summary>${L('Interne Notizen zu diesem Stand', 'Internal notes on this stall')}</summary>
         <p>${L('Diese Angaben helfen beim Abstimmen mit dem Stand und sollten vor der Veröffentlichung entfernt werden.', 'These details help when talking to the stall and should be removed before the site goes public.')}</p>
         ${s.unsicher.length ? `<h3>${L('Offene Punkte', 'Open questions')}</h3><ul>${s.unsicher.map((u) => `<li>${esc(datum(u))}</li>`).join('')}</ul>` : ''}
         <h3>${L('Herkunft', 'Sources')}</h3><ul>
@@ -477,7 +567,7 @@ function standSeite(s, ziel) {
           <li>Google: ${esc(String(s.bewertung_google.schnitt).replace('.', L(',', '.')))} ${L('Sterne aus', 'stars from')} ${esc(s.bewertung_google.anzahl)} ${L('Bewertungen', 'reviews')} (${esc(datum(s.bewertung_google.stand))}), ${esc(s.status)}</li>
           ${s.quellen.map((q) => `<li>${link(q, decodeURI(kurzUrl(q)))}</li>`).join('')}</ul>
         ${s.fotos.length ? `<h3>${L('Fundorte für Fotos (nur mit Freigabe nutzbar)', 'Where photos were found (usable only with permission)')}</h3><ul>${s.fotos.map((f) => `<li>${link(f.url, f.quelle)}: ${esc(f.rechte)}</li>`).join('')}</ul>` : ''}
-      </details>
+      </details>`}
     </main>${fuss()}`;
   const el = ziel && document.getElementById(ziel);
   if (el) { el.classList.add('gesucht'); el.scrollIntoView({ block: 'center' }); }
@@ -511,6 +601,8 @@ function aendere(key, um) {
     const y = scrollY;
     zettelSeite();
     scrollTo(0, y);
+  } else if (location.hash.startsWith('#/runde')) {
+    runden.zettelGeaendert();
   } else {
     app.querySelectorAll('[data-key]').forEach((b) => {
       if (b.dataset.key !== key || !b.isConnected) return;
@@ -526,8 +618,88 @@ function aendere(key, um) {
   (knoepfe.find((b) => b.dataset.tun === (um > 0 ? 'mehr' : 'weniger')) ?? knoepfe[0])?.focus({ preventScroll: true });
 }
 
+// Erster Klick fragt nach, zweiter führt aus.
+function sicher(el) {
+  if (el.dataset.sicher) return true;
+  const alt = el.textContent;
+  el.dataset.sicher = 1;
+  el.textContent = L('Wirklich? Noch einmal tippen', 'Sure? Tap again');
+  setTimeout(() => { if (el.isConnected) { delete el.dataset.sicher; el.textContent = alt; } }, 4000);
+  return false;
+}
+const bausteine = {
+  app, esc, speicher, icon, kopf, nav, fuss, hinweis, teile, adresse, sicher, anrufen, punkt, statusText, original, zettelAnsicht, standVon, setzeLive,
+  modell: () => modell, eintraege: () => eintraege, zugang: () => roh.zugang ?? {},
+};
+const runden = baueRunden(bausteine);
+const zugang = baueZugang(bausteine);
+
+/* App auf dem Startbildschirm */
+
+let einbau = null;
+addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); einbau = e; });
+const alsApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+const offlineMoeglich = 'serviceWorker' in navigator;
+
+function appSeite() {
+  const an = Boolean(speicher.lies('offline'));
+  app.innerHTML = `${kopf(L('App fürs Handy', 'Phone app'), L('Ganz ohne App Store', 'No app store needed'))}${nav(null)}<main class="breite schmal">
+    ${offlineMoeglich ? `<h2>${L('Ohne Netz nutzen', 'Use offline')}</h2>
+      <label class="chip gross-chip"><input type="checkbox" id="offline" ${an ? 'checked' : ''}><span>${L('Speisekarten auf diesem Gerät speichern', 'Save menus on this device')}</span></label>
+      <p>${L('Danach öffnen sich Stände und Speisekarten auch ohne Internet, Fotos soweit du sie schon angesehen hast. Karte und Büro-Runde brauchen weiter Netz.', 'Stalls and menus will then open without internet, along with any photos you have already seen. The map and office rounds still need a connection.')}</p>
+      <p class="klein" id="offline-meldung" role="status"></p>` : ''}
+    ${alsApp() ? '' : `<h2>${L('Auf den Startbildschirm', 'Add to home screen')}</h2>${einbau ? `<p><button type="button" class="knopf" data-tun="app">${L('Jetzt hinzufügen', 'Add now')}</button></p>` : ''}
+      <ul class="anleitung"><li><b>iPhone:</b> ${L('in Safari auf Teilen tippen, dann „Zum Home-Bildschirm“.', 'in Safari tap Share, then “Add to Home Screen”.')}</li><li><b>Android:</b> ${L('im Browsermenü „Zum Startbildschirm hinzufügen“ oder „App installieren“ wählen.', 'in the browser menu choose “Add to Home screen” or “Install app”.')}</li></ul>`}
+    </main>${fuss()}`;
+  app.querySelector('#offline')?.addEventListener('change', async (e) => {
+    const meldung = app.querySelector('#offline-meldung');
+    const wahl = e.target;
+    wahl.disabled = true;
+    try {
+      if (wahl.checked) {
+        meldung.textContent = L('Wird gespeichert …', 'Saving …');
+        speicher.setze('offline', 1);
+        await navigator.serviceWorker.register('sw.js');
+        await navigator.serviceWorker.ready;
+        meldung.textContent = L('Gespeichert. Die Seite öffnet sich jetzt auch ohne Netz.', 'Saved. The site now opens without a connection too.')
+          + (speicher.lies('passwort') ? '' : ` ${L('Das Passwort gibst du dabei weiterhin ein.', 'You will still need to enter the password.')}`);
+      } else {
+        await vergissOffline();
+        meldung.textContent = L('Der Speicher auf diesem Gerät ist geleert.', 'The storage on this device has been cleared.');
+      }
+      merkeLive();
+    } catch {
+      await vergissOffline();
+      wahl.checked = false;
+      meldung.textContent = L('Das hat nicht geklappt. Bitte mit Netz noch einmal versuchen.', 'That did not work. Please try again with a connection.');
+    }
+    wahl.disabled = false;
+  });
+}
+async function vergissOffline() {
+  speicher.setze('offline', null);
+  await (await navigator.serviceWorker.getRegistration())?.unregister();
+  for (const n of await caches.keys()) if (n.startsWith('osf-')) await caches.delete(n);
+}
+async function installiere() {
+  if (!einbau) return;
+  einbau.prompt();
+  await einbau.userChoice;
+  einbau = null;
+  appSeite();
+}
+
 const AKTIONEN = {
-  sperren() { speicher.setze('passwort', null); location.hash = ''; location.reload(); },
+  ...runden.aktionen, ...zugang.aktionen,
+  app: installiere,
+  'heute-nochmal': () => heuteErgebnis(),
+  async sperren() {
+    speicher.setze('passwort', null);
+    speicher.setze('live', null);
+    if (offlineMoeglich) await vergissOffline().catch(() => {});
+    location.hash = '';
+    location.reload();
+  },
   favorit(d) {
     favoriten.has(d.id) ? favoriten.delete(d.id) : favoriten.add(d.id);
     speicher.setze('favoriten', [...favoriten]);
@@ -559,7 +731,7 @@ const AKTIONEN = {
 };
 app.addEventListener('click', (e) => {
   const el = e.target.closest('[data-tun]');
-  if (el) AKTIONEN[el.dataset.tun](el.dataset);
+  if (el) AKTIONEN[el.dataset.tun](el.dataset, el);
 });
 app.addEventListener('submit', (e) => { if (e.target.id !== 'tor') e.preventDefault(); });
 
@@ -575,12 +747,16 @@ function zeige() {
   const zurueck = hier !== null && hier.startsWith('#/stand/') && !neu.startsWith('#/stand/') ? gescrollt.get(neu) : 0;
   hier = null;
   const [, seite = '', arg = '', ...rest] = decodeURIComponent(neu).split('/');
-  const stand = seite === 'stand' && modell.staende.find((s) => s.id === arg);
+  const stand = seite === 'stand' && standVon(arg);
   let gesprungen = false;
   let titel = '';
   if (stand) { gesprungen = standSeite(stand, rest.join('/')); titel = stand.anzeigename; }
   else if (seite === 'gerichte') { gerichteSeite(); titel = L('Gerichte', 'Dishes'); }
   else if (seite === 'zettel') { zettelSeite(arg); titel = L('Merkzettel', 'Shortlist'); }
+  else if (seite === 'heute') { heuteSeite(); titel = L('Was esse ich heute?', 'What should I eat today?'); }
+  else if (seite === 'runde') { runden.seite(arg); titel = L('Büro-Runde', 'Office round'); }
+  else if (seite === 'app') { appSeite(); titel = L('App fürs Handy', 'Phone app'); }
+  else if (seite === 'zugang') { zugang.seite(arg); titel = L('Stand-Zugang', 'Stall login'); }
   else if (seite === 'bilder') { bilderSeite(); titel = L('Bildnachweise', 'Photo credits'); }
   else if (seite === 'karte') { if (arg) kartenStand = modell.staende.find((s) => s.id === arg)?.id ?? null; kartenSeite(); titel = L('Karte', 'Map'); }
   else uebersicht();
@@ -593,5 +769,5 @@ addEventListener('hashchange', zeige);
 
 const gemerkt = speicher.lies('passwort');
 if (gemerkt) {
-  oeffne(gemerkt).then(zeige, (err) => { if (err.name === 'OperationError') speicher.setze('passwort', null); });
+  oeffne(gemerkt).then(() => { zeige(); holeLive(); }, (err) => { if (err.name === 'OperationError') speicher.setze('passwort', null); });
 }
