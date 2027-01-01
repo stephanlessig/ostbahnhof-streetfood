@@ -40,6 +40,19 @@ begin
   return true;
 end $$;
 
+-- Beim Trennen verschwindet mit der Chat-Kennung auch eine angefangene Meldung.
+create or replace function public.streetfood_chat_weg() returns trigger
+language plpgsql set search_path = '' as $$
+begin
+  delete from public.streetfood_ausgang g where g.kanal = 'telegram' and g.ziel = old.chat::text
+    and case when old.stand = '_leitung' then g.art in ('warnung', 'problem')
+      when g.art = 'uebersicht' then g.inhalt = old.stand
+      else g.art not in ('warnung', 'problem') and exists (select 1 from public.streetfood_auftraege a where a.id = g.auftrag and a.stand = old.stand) end;
+  delete from public.streetfood_nachrichten n using public.streetfood_auftraege a where a.id = n.auftrag and a.stand = old.stand and n.chat = old.chat;
+  delete from public.streetfood_meldungen m using public.streetfood_auftraege a where a.id = m.auftrag and a.stand = old.stand and m.chat = old.chat;
+  return null;
+end $$;
+
 -- Wählt der Stand nur die Website, steht auf der Statusseite trotzdem der allgemeine Hinweis, aber ohne Text.
 create or replace function public.streetfood_bestellung(p_code text, p_ziel text default null) returns jsonb
 language sql stable security definer set search_path = '' as $$

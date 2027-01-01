@@ -166,3 +166,8 @@ test('Problem melden: erst Text, dann Empfänger mit Anzahl, Links werden abgele
   assert.ok(rufe.some(([n, t, w]) => n === 'bot_problem' && t === 'senden' && w === 'beide'));
   assert.ok(!rufe.some(([n]) => n === 'bot_antwort'));
 });
+
+test('Beim Trennen des Chats wird auch eine angefangene Problemmeldung gelöscht', async () => {
+  const { readFile } = await import('node:fs/promises');
+  assert.match(await readFile('supabase/problemtext.sql', 'utf8'), /function public\.streetfood_chat_weg[\s\S]*?delete from public\.streetfood_meldungen m[\s\S]*?end \$\$;/);
+});
