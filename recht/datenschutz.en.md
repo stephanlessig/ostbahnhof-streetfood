@@ -97,6 +97,18 @@ Stalls can sign in with an access code to change prices, the dish of the day, so
 
 The legal basis is Art. 6(1)(f) GDPR. Our legitimate interest is enabling stalls to keep their own information up to date. We delete the access and the information when the stall is no longer listed on the website or the operator asks us to.
 
+### Orders via Telegram
+
+A stall can connect its access to our Telegram bot. We then store the chat ID that Telegram assigns, the stall it belongs to, the language and the time. We send orders with number, dishes, quantities and pick-up time to this chat and store the stall's answer. We do not pass on guests' names. At present there are only test orders with made-up details.
+
+Telegram processes messages and account data under its own responsibility, including outside the EU and without end-to-end encryption. See the [Telegram privacy policy](https://telegram.org/privacy/eu) for details.
+
+The legal basis is the stall's consent (Art. 6(1)(a) GDPR) and, for transfers to countries without an adequacy decision, Art. 49(1)(a) GDPR. The level of data protection in these countries may be lower, for example regarding access by authorities. The connection can be ended at any time in the stall login or by sending /stop in the chat. We then delete the chat ID. We delete orders after two days.
+
+### Copy by email
+
+On request, we send a stall a copy of every order by email. For this we store the address, whether it has been confirmed and when we last sent a code. Emails are sent by Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) as our processor (Art. 28 GDPR). Resend processes data mainly in the USA and states that it is certified under the EU-U.S. Data Privacy Framework. The European Commission's standard contractual clauses also apply. The legal basis is the stall's consent (Art. 6(1)(a) GDPR). It can be withdrawn at any time in the stall login, and deleting the address there removes it immediately. See the [Resend privacy policy](https://resend.com/legal/privacy-policy) for details.
+
 ## 8. Links to other providers
 
 This website links to other services, such as Google Maps for directions, Instagram, TikTok, Facebook, delivery services and the stalls' own websites. The provider only receives data from you when you click a link. Its own privacy policy then applies.

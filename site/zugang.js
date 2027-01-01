@@ -1,5 +1,6 @@
 // Stand-Zugang: Stände ändern Preise, Tagesgericht und „heute geschlossen“ selbst.
 import { DEMO_ID } from './demo.js';
+import { baueKanaele } from './kanaele.js';
 import { berlinTag, leseCent, PREIS_HOECHSTENS, zettelKey } from './modell.js';
 import { rufe } from './server.js';
 import { L } from './sprache.js';
@@ -10,6 +11,7 @@ export function baueZugang(k) {
   const { app, esc, speicher } = k;
   let code = speicher.lies('stand');
   let ungespeichert = false;
+  const kanaele = baueKanaele(k);
   addEventListener('beforeunload', (e) => { if (ungespeichert && location.hash.startsWith('#/zugang')) e.preventDefault(); });
 
   async function seite(ausLink) {
@@ -84,11 +86,13 @@ export function baueZugang(k) {
         : `<p>${L('Für deinen Stand gibt es hier noch keine Speisekarte. Schick uns gern ein Foto deiner Tafel.', 'There is no menu for your stall here yet. Feel free to send us a photo of your board.')}</p>`}
         <div class="speichern"><button class="knopf">${L('Speichern', 'Save')}</button><a class="knopf hell" href="#/stand/${esc(s.id)}">${L('So sehen es Gäste', 'What guests see')}</a><span class="meldung" role="status"></span></div>
       </form>
+      <section id="kanaele"></section>
       <p class="taten">${s.id === DEMO_ID ? `<button type="button" class="textknopf" data-tun="demo-leeren">${L('Demo zurücksetzen', 'Reset demo')}</button>` : ''}<button type="button" class="textknopf" data-tun="stand-abmelden">${L('Abmelden', 'Log out')}</button></p>
       </main>${k.fuss()}`;
     const form = app.querySelector('#stand');
     form.addEventListener('input', () => { ungespeichert = true; form.querySelector('.meldung').textContent = L('Noch nicht gespeichert', 'Not saved yet'); });
     form.addEventListener('submit', () => speichere(form, s));
+    kanaele.oeffne(code, s);
   }
 
   function lies(form) {
@@ -136,6 +140,7 @@ export function baueZugang(k) {
   }
 
   const aktionen = {
+    ...kanaele.aktionen,
     demo: () => anmelden(k.zugang().demo, false),
     async 'demo-leeren'() {
       try { await rufe('stand_speichern', { p_code: code, p_daten: {} }); await anmelden(code, null); } catch { k.hinweis(L('Keine Verbindung', 'No connection')); }

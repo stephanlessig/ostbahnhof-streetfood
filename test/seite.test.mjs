@@ -152,6 +152,7 @@ test('Datenschutzerklärung nennt alle Browser-Einträge und fremden Dienste', a
   for (const s of ['de', 'en']) {
     const text = await readFile(`recht/datenschutz.${s}.md`, 'utf8');
     assert.deepEqual([...text.matchAll(/^\| (osf-[a-z]+) \|/gm)].map((m) => m[1]).sort(), eintraege, s);
+    for (const f of ['Telegram', 'Resend']) assert.ok(text.includes(f), `${f} fehlt (${s})`);
     for (const f of fremde) assert.ok(dienste[f] && text.includes(dienste[f]), `${f} fehlt in der Datenschutzerklärung (${s})`);
   }
 });

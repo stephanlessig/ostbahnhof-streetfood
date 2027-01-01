@@ -95,6 +95,18 @@ Stände können sich mit einem Zugangscode anmelden und Preise, Tagesgericht, au
 
 Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO. Unser berechtigtes Interesse ist, dass Stände ihre Angaben selbst aktuell halten können. Wir löschen Zugang und Angaben, wenn der Stand nicht mehr auf der Website geführt wird oder der Betreiber es wünscht.
 
+### Bestellungen per Telegram
+
+Ein Stand kann seinen Zugang mit unserem Telegram-Bot verbinden. Dann speichern wir die Chat-Kennung, die Telegram dafür vergibt, den zugehörigen Stand, die Sprache und den Zeitpunkt. Wir schicken Bestellungen mit Nummer, Gerichten, Mengen und Abholzeit in diesen Chat und speichern die Antwort des Standes. Namen von Gästen übermitteln wir nicht. Derzeit gibt es nur Testbestellungen mit erfundenen Angaben.
+
+Telegram verarbeitet Nachrichten und Kontodaten in eigener Verantwortung, auch außerhalb der EU und ohne Ende-zu-Ende-Verschlüsselung. Mehr dazu in der [Datenschutzerklärung von Telegram](https://telegram.org/privacy/eu).
+
+Rechtsgrundlage ist die Einwilligung des Standes (Art. 6 Abs. 1 lit. a DSGVO), für die Übermittlung in Länder ohne Angemessenheitsbeschluss Art. 49 Abs. 1 lit. a DSGVO. In diesen Ländern kann das Datenschutzniveau niedriger sein, zum Beispiel beim Zugriff durch Behörden. Die Verbindung lässt sich jederzeit im Stand-Zugang oder mit /stop im Chat trennen, dann löschen wir die Chat-Kennung. Bestellungen löschen wir nach zwei Tagen.
+
+### Kopie per E-Mail
+
+Auf Wunsch schicken wir einem Stand eine Kopie jeder Bestellung per E-Mail. Dafür speichern wir die Adresse, ob sie bestätigt ist und wann wir zuletzt einen Code verschickt haben. Den Versand übernimmt Resend (Plus Five Five, Inc., 2261 Market Street #5039, San Francisco, CA 94114, USA) als unser Auftragsverarbeiter (Art. 28 DSGVO). Resend verarbeitet Daten vor allem in den USA und ist nach eigenen Angaben nach dem EU-US Data Privacy Framework zertifiziert, ergänzend gelten die Standardvertragsklauseln der EU-Kommission. Rechtsgrundlage ist die Einwilligung des Standes (Art. 6 Abs. 1 lit. a DSGVO). Sie lässt sich jederzeit im Stand-Zugang widerrufen, „Adresse löschen“ entfernt die Adresse sofort. Mehr dazu in der [Datenschutzerklärung von Resend](https://resend.com/legal/privacy-policy).
+
 ## 8. Links zu anderen Anbietern
 
 Diese Website verlinkt auf andere Angebote, etwa Google Maps für die Route, Instagram, TikTok, Facebook, Lieferdienste und die Websites der Stände. Erst wenn du einen Link anklickst, erhält der jeweilige Anbieter Daten von dir. Dann gilt dessen Datenschutzerklärung.

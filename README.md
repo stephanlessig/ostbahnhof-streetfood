@@ -89,7 +89,30 @@ insert into streetfood_zugaenge (hash, stand) values ('<hash>', '<stand-id>');
 -- Zugang und alle Angaben eines Standes löschen:
 delete from streetfood_zugaenge where stand = '<stand-id>';
 delete from streetfood_staende where stand = '<stand-id>';
+delete from streetfood_kanaele where stand = '<stand-id>';
+delete from streetfood_chats where stand = '<stand-id>';
+delete from streetfood_auftraege where stand = '<stand-id>';
 ```
+
+## Bestellungen an die Stände: Telegram und E-Mail
+
+Im Stand-Zugang wählt jeder Stand, wie Bestellungen ankommen. Ein Bestellsystem gibt es noch nicht, bis dahin verschickt der Testknopf erfundene Bestellungen. `supabase/bestellwege.sql` enthält Auswahl, Warteschlange und Regeln, `supabase/functions/streetfood-bot/` den Versand und die Antworten.
+
+- Der Stand öffnet einen Einmal-Link (15 Minuten gültig) und tippt in Telegram auf „Starten“. Gespeichert wird nur die Chat-Kennung.
+- Antwortet niemand, folgt nach 5 Minuten eine Erinnerung und nach weiteren 5 eine Warnung an alle Chats von `_leitung`.
+- Ein Bestellsystem ruft später `streetfood_auftrag_neu(stand, '12:15', positionen)` auf. Namen von Gästen gehören nicht hinein.
+
+Einrichten: Bot bei [@BotFather](https://t.me/BotFather) anlegen, Token als Secret `STREETFOOD_TELEGRAM_TOKEN` in Supabase eintragen (nie ins Repo), Function ohne JWT-Prüfung veröffentlichen, dann einmal im SQL-Editor:
+
+```sql
+select net.http_post(url := 'https://jrnkmbkiewbkfcpneirx.supabase.co/functions/v1/streetfood-bot', body := '{"tat":"einrichten"}'::jsonb);
+-- Link für die Warnungen, einen Tag gültig: t.me/<bot>?start=<code>
+with c as (select replace(gen_random_uuid()::text, '-', '') as code),
+  i as (insert into streetfood_startcodes select streetfood_hash(code), '_leitung', now() + interval '1 day' from c)
+select code from c;
+```
+
+Für E-Mail zusätzlich das Secret `STREETFOOD_RESEND_KEY`, die Domain bei Resend bestätigen und „einrichten“ noch einmal aufrufen.
 
 ## App und Nutzung ohne Netz
 
